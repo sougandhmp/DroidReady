@@ -1,8 +1,11 @@
 package com.smp.droidready.presentation.quiz
 
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import com.smp.droidready.presentation.navigation.QuizKey
 import com.smp.droidready.presentation.ProblemReport
 import com.smp.droidready.presentation.ReportReason
-import javax.inject.Inject
 import kotlinx.coroutines.flow.combine
 import com.smp.droidready.domain.usecase.WeakTopicsUseCase
 import com.smp.droidready.domain.usecase.ObserveSettingsUseCase
@@ -76,8 +79,9 @@ sealed interface QuizEffect {
 }
 
 /** Daily 5 when the route has no topic, otherwise a quiz on that topic. */
-@HiltViewModel
-class QuizViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = QuizViewModel.Factory::class)
+class QuizViewModel @AssistedInject constructor(
+    @Assisted private val key: QuizKey,
     private val savedState: SavedStateHandle,
     observeContent: ObserveContentUseCase,
     observeSyncStatus: ObserveSyncStatusUseCase,
@@ -89,7 +93,7 @@ class QuizViewModel @Inject constructor(
     private val syncContent: SyncContentUseCase,
     today: Today,
 ) : MviViewModel<QuizState, QuizIntent, QuizEffect>(QuizState()) {
-    private val topicId: String? = savedState["topic"]
+    private val topicId: String? = key.topicId
     private var content = StudyContent()
     private var focus = emptyList<String>()
 
@@ -105,8 +109,8 @@ class QuizViewModel @Inject constructor(
                 picked = savedState[PICKED],
                 line = savedState[LINE],
                 score = savedState[SCORE] ?: 0,
-                // The route gives the starting track; empty means the user chose "All".
-                track = savedState.get<String>(TRACK)?.ifEmpty { null },
+                // The key gives the starting track; empty means the user chose "All".
+                track = (savedState.get<String>(TRACK) ?: key.track)?.ifEmpty { null },
             )
         }
         viewModelScope.launch {
@@ -211,6 +215,11 @@ class QuizViewModel @Inject constructor(
         savedState[LINE] = null
         savedState[SCORE] = score
         reduce { copy(index = index, picked = null, line = null, score = score) }
+    }
+
+    @AssistedFactory
+    interface Factory {
+        fun create(key: QuizKey): QuizViewModel
     }
 
     private companion object {

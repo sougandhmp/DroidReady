@@ -1,5 +1,7 @@
 package com.smp.droidready.presentation
 
+import com.smp.droidready.presentation.navigation.QuestionKey
+import com.smp.droidready.presentation.navigation.QuizKey
 import com.smp.droidready.sampleContent
 import java.net.URLDecoder
 import com.smp.droidready.presentation.saved.SavedViewModel
@@ -79,15 +81,18 @@ class ViewModelTest {
 
     private fun syncUseCase() = SyncContentUseCase(content, settings, device, device)
 
-    private fun question(savedState: SavedStateHandle) = QuestionViewModel(
-        savedState, ObserveContentUseCase(content), ObserveProgressUseCase(study),
+    private fun question(
+        savedState: SavedStateHandle = SavedStateHandle(),
+        key: QuestionKey = QuestionKey("k1", visit = 0),
+    ) = QuestionViewModel(
+        key, savedState, ObserveContentUseCase(content), ObserveProgressUseCase(study),
         ObserveSettingsUseCase(settings), ObserveSyncStatusUseCase(content),
         RateQuestionUseCase(study, today, device), UndoRatingUseCase(study),
         SetBookmarkUseCase(study), syncUseCase(),
     )
 
-    private fun quiz(savedState: SavedStateHandle) = QuizViewModel(
-        savedState, ObserveContentUseCase(content), ObserveSyncStatusUseCase(content),
+    private fun quiz(savedState: SavedStateHandle, key: QuizKey = QuizKey()) = QuizViewModel(
+        key, savedState, ObserveContentUseCase(content), ObserveSyncStatusUseCase(content),
         ObserveProgressUseCase(study), ObserveSettingsUseCase(settings), WeakTopicsUseCase(),
         BuildQuizUseCase(), RecordQuizAnswerUseCase(study, today, device), syncUseCase(), today,
     )
@@ -99,7 +104,7 @@ class ViewModelTest {
                 it.copy(whyAsked = "Why.", commonMistake = "Slip.", followUp = "Next?")
             }
         )
-        val viewModel = question(SavedStateHandle(mapOf("questionId" to "k1")))
+        val viewModel = question()
         assertEquals(setOf(Detail.Mistake), viewModel.state.value.openDetails)
         assertFalse(viewModel.state.value.allOpen)
 
@@ -109,13 +114,13 @@ class ViewModelTest {
         assertEquals(emptySet<Detail>(), viewModel.state.value.openDetails)
 
         settings.setShowAllDetails(true)
-        val everything = question(SavedStateHandle(mapOf("questionId" to "k1")))
+        val everything = question()
         assertTrue(everything.state.value.allOpen)
     }
 
     @Test
     fun openSectionsAreRestoredAndResetForTheNextQuestion() = runTest {
-        val saved = SavedStateHandle(mapOf("questionId" to "k1"))
+        val saved = SavedStateHandle()
         val viewModel = question(saved)
         viewModel.onIntent(QuestionIntent.ToggleDetail(Detail.About))
         assertEquals(viewModel.state.value.openDetails, question(saved).state.value.openDetails)
@@ -127,7 +132,7 @@ class ViewModelTest {
     @Test
     fun undoRestoresTheOldRatingAndGoesBack() = runTest {
         study.progress.value = study.progress.value.copy(learning = setOf("k1"))
-        val viewModel = question(SavedStateHandle(mapOf("questionId" to "k1")))
+        val viewModel = question()
         viewModel.onIntent(QuestionIntent.Reveal)
         viewModel.onIntent(QuestionIntent.Rate(true))
         assertEquals("k2", viewModel.state.value.question?.id)
@@ -143,7 +148,7 @@ class ViewModelTest {
 
     @Test
     fun reportingAsksFirstThenOpensTheIssueWithTheReason() = runTest {
-        val viewModel = question(SavedStateHandle(mapOf("questionId" to "k1")))
+        val viewModel = question()
         viewModel.onIntent(QuestionIntent.ReportProblem)
         assertTrue(viewModel.state.value.reporting)
 
@@ -233,7 +238,7 @@ class ViewModelTest {
 
     @Test
     fun quizTrackIsLockedAfterTheFirstAnswerAndKeptForAnotherRound() = runTest {
-        val viewModel = quiz(SavedStateHandle(mapOf("track" to "senior")))
+        val viewModel = quiz(SavedStateHandle(), QuizKey(track = "senior"))
         assertEquals(listOf("quiz2", "quiz3"), viewModel.deckIds())
 
         viewModel.onIntent(QuizIntent.Pick(0))
@@ -248,7 +253,7 @@ class ViewModelTest {
 
     @Test
     fun quizFallsBackToEveryTrackWhenTheRequestedOneHasNoQuestions() = runTest {
-        val viewModel = quiz(SavedStateHandle(mapOf("topic" to "kotlin", "track" to "system-design")))
+        val viewModel = quiz(SavedStateHandle(), QuizKey("kotlin", "system-design"))
         assertNull(viewModel.state.value.track)
         assertEquals(3, viewModel.state.value.deck.size)
 
@@ -258,7 +263,7 @@ class ViewModelTest {
 
     @Test
     fun ratingMovesThroughTheFilteredQuestionsThenCloses() = runTest {
-        val viewModel = question(SavedStateHandle(mapOf("questionId" to "k1", "level" to "Easy")))
+        val viewModel = question(key = QuestionKey("k1", level = Level.Easy))
         assertEquals(1 to 2, viewModel.state.value.position to viewModel.state.value.total)
 
         viewModel.onIntent(QuestionIntent.Reveal)
@@ -274,7 +279,7 @@ class ViewModelTest {
 
     @Test
     fun bookmarkStateComesBackFromTheRepository() {
-        val viewModel = question(SavedStateHandle(mapOf("questionId" to "k2")))
+        val viewModel = question(key = QuestionKey("k2"))
         viewModel.onIntent(QuestionIntent.ToggleBookmark)
         assertTrue(viewModel.state.value.bookmarked)
         viewModel.onIntent(QuestionIntent.ToggleBookmark)
@@ -428,7 +433,7 @@ class ViewModelTest {
         topics.onIntent(TopicsIntent.TopicClicked("kotlin"))
         assertEquals(TopicsEffect.OpenTopic("kotlin", "senior"), topics.effects.first())
 
-        val stepping = question(SavedStateHandle(mapOf("questionId" to "k1", "track" to "junior")))
+        val stepping = question(key = QuestionKey("k1", track = "junior"))
         assertEquals(1 to 2, stepping.state.value.position to stepping.state.value.total)
         stepping.onIntent(QuestionIntent.Rate(true))
         assertEquals("k3", stepping.state.value.question?.id)

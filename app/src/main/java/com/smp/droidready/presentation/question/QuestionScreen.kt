@@ -1,6 +1,11 @@
 package com.smp.droidready.presentation.question
 
-import androidx.compose.foundation.ScrollState
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.key
+import com.smp.droidready.presentation.components.centered
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -60,7 +64,11 @@ private const val UNDO_MILLIS = 5_000L
 
 /** One question. Rating it moves to the next one, with a moment to undo. */
 @Composable
-fun QuestionScreen(state: QuestionState, onIntent: (QuestionIntent) -> Unit) {
+fun QuestionScreen(
+    state: QuestionState,
+    onIntent: (QuestionIntent) -> Unit,
+    showBack: Boolean = true,
+) {
     val question = state.question
     if (question == null) {
         MissingContent(state.status, { onIntent(QuestionIntent.Retry) }) {
@@ -69,8 +77,9 @@ fun QuestionScreen(state: QuestionState, onIntent: (QuestionIntent) -> Unit) {
         return
     }
 
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Header(state, onIntent)
+    // Clipped, so a card being swiped doesn't cross into a list beside it.
+    Column(Modifier.fillMaxSize().clipToBounds().safeDrawingPadding()) {
+        Header(state, showBack, onIntent)
         Box(Modifier.weight(1f)) {
             SwipeToRate(
                 questionId = question.id,
@@ -95,14 +104,19 @@ fun QuestionScreen(state: QuestionState, onIntent: (QuestionIntent) -> Unit) {
 }
 
 @Composable
-private fun Header(state: QuestionState, onIntent: (QuestionIntent) -> Unit) {
+private fun Header(state: QuestionState, showBack: Boolean, onIntent: (QuestionIntent) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(8.dp),
+        Modifier.centered().padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconAction(R.drawable.ic_back, stringResource(R.string.back), {
-            onIntent(QuestionIntent.BackClicked)
-        })
+        if (showBack) {
+            IconAction(R.drawable.ic_back, stringResource(R.string.back), {
+                onIntent(QuestionIntent.BackClicked)
+            })
+        } else {
+            // Keeps the position centred.
+            Spacer(Modifier.size(48.dp))
+        }
         Column(
             Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -136,12 +150,15 @@ private fun Header(state: QuestionState, onIntent: (QuestionIntent) -> Unit) {
 
 @Composable
 private fun Body(state: QuestionState, question: Question, onIntent: (QuestionIntent) -> Unit) {
+    // A new scroll position for each question, kept when the window changes.
+    val scroll = key(question.id) { rememberScrollState() }
     Column(
         Modifier
             .fillMaxSize()
-            // A new scroll position for each question.
-            .verticalScroll(remember(question.id) { ScrollState(0) })
+            .verticalScroll(scroll)
+            // The whole width is filled, so nothing shows through while a card is swiped.
             .background(MaterialTheme.colorScheme.background)
+            .centered()
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -226,7 +243,7 @@ private fun UndoBar(undo: RatingUndo, onIntent: (QuestionIntent) -> Unit, modifi
         onIntent(QuestionIntent.UndoExpired)
     }
     Surface(
-        modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+        modifier.centered().padding(horizontal = 20.dp, vertical = 12.dp),
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.inverseSurface,
         contentColor = MaterialTheme.colorScheme.inverseOnSurface,
@@ -265,7 +282,7 @@ private fun RatingBar(onIntent: (QuestionIntent) -> Unit) {
                 textAlign = TextAlign.Center,
             )
             Row(
-                Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                Modifier.centered().padding(horizontal = 20.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 SecondaryButton(

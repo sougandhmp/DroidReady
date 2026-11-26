@@ -1,8 +1,11 @@
 package com.smp.droidready.presentation.question
 
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import com.smp.droidready.presentation.navigation.QuestionKey
 import com.smp.droidready.domain.model.Tracks
 import com.smp.droidready.presentation.ProblemReport
-import javax.inject.Inject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -86,8 +89,9 @@ sealed interface QuestionEffect {
 }
 
 /** Steps through a topic's questions, filtered as the list it came from was. */
-@HiltViewModel
-class QuestionViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = QuestionViewModel.Factory::class)
+class QuestionViewModel @AssistedInject constructor(
+    @Assisted private val key: QuestionKey,
     private val savedState: SavedStateHandle,
     observeContent: ObserveContentUseCase,
     observeProgress: ObserveProgressUseCase,
@@ -106,13 +110,13 @@ class QuestionViewModel @Inject constructor(
         },
     )
 ) {
-    private val level = savedState.get<String>("level")?.let(Level::of)
-    private val track = savedState.get<String>("track")
+    private val level = key.level
+    private val track = key.track
     private var content = StudyContent()
     private var bookmarks = emptySet<String>()
 
     private var currentId: String
-        get() = savedState[CURRENT] ?: savedState.get<String>("questionId").orEmpty()
+        get() = savedState[CURRENT] ?: key.questionId
         set(value) {
             savedState[CURRENT] = value
         }
@@ -234,6 +238,11 @@ class QuestionViewModel @Inject constructor(
     private fun setRevealed(revealed: Boolean) {
         savedState[REVEALED] = revealed
         reduce { copy(revealed = revealed) }
+    }
+
+    @AssistedFactory
+    interface Factory {
+        fun create(key: QuestionKey): QuestionViewModel
     }
 
     private companion object {

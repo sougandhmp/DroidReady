@@ -1,5 +1,8 @@
 package com.smp.droidready.presentation.home
 
+import androidx.compose.foundation.layout.safeDrawingPadding
+import com.smp.droidready.presentation.components.SideMargins
+import com.smp.droidready.presentation.components.CollectionWidth
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.border
@@ -34,7 +37,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -67,16 +69,23 @@ fun HomeScreen(state: HomeState, onIntent: (HomeIntent) -> Unit) {
         return
     }
 
-    val columns = if (hasVeryLargeText()) 1 else 2
+    val veryLargeText = hasVeryLargeText()
 
     PullToRefreshBox(
         isRefreshing = state.status.syncing,
         onRefresh = refresh,
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
+        modifier = Modifier.fillMaxSize().safeDrawingPadding(),
     ) {
+        SideMargins(CollectionWidth) { side ->
+        // Room for a third tile in each row on wide windows.
+        val columns = when {
+            veryLargeText -> 1
+            maxWidth - side * 2 >= 600.dp -> 3
+            else -> 2
+        }
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 20.dp),
+            contentPadding = PaddingValues(start = side, end = side, top = 24.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (state.firstRun && state.firstQuestionId != null) {
@@ -120,9 +129,10 @@ fun HomeScreen(state: HomeState, onIntent: (HomeIntent) -> Unit) {
                             onIntent(HomeIntent.TopicClicked(topic.id))
                         }
                     }
-                    if (row.size < columns) Spacer(Modifier.weight(1f))
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
+        }
         }
     }
 }

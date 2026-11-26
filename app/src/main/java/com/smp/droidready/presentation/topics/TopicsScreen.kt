@@ -1,5 +1,13 @@
 package com.smp.droidready.presentation.topics
 
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import com.smp.droidready.presentation.components.SideMargins
+import com.smp.droidready.presentation.components.CollectionWidth
+import com.smp.droidready.presentation.components.MinCardWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,9 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
@@ -59,25 +64,28 @@ fun TopicsScreen(state: TopicsState, onIntent: (TopicsIntent) -> Unit) {
     val questions = state.matchingQuestions
     val notes = state.results.notes
 
-    LazyColumn(
-        Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 20.dp),
+    SideMargins(CollectionWidth, Modifier.safeDrawingPadding()) { side ->
+    LazyVerticalGrid(
+        GridCells.Adaptive(MinCardWidth),
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = side, end = side, top = 24.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item {
+        item(span = { GridItemSpan(maxLineSpan) }) {
             Text(
                 stringResource(R.string.topics),
                 Modifier.semantics { heading() },
                 style = MaterialTheme.typography.headlineLarge,
             )
         }
-        item { SearchField(query, update) }
+        item(span = { GridItemSpan(maxLineSpan) }) { SearchField(query, update) }
         if (!state.searching) {
             items(state.topics, key = { it.id }) { topic ->
                 TopicRow(topic) { onIntent(TopicsIntent.TopicClicked(topic.id)) }
             }
         } else {
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
                     pluralStringResource(R.plurals.questions_found, questions.size, questions.size),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -92,7 +100,9 @@ fun TopicsScreen(state: TopicsState, onIntent: (TopicsIntent) -> Unit) {
                 )
             }
             if (notes.isNotEmpty()) {
-                item { Eyebrow(stringResource(R.string.in_notes)) }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Eyebrow(stringResource(R.string.in_notes))
+                }
                 items(notes, key = { "note:${it.topicId}:${it.blockIndex}" }) { note ->
                     DroidCard(
                         Modifier.fillMaxWidth(),
@@ -110,6 +120,7 @@ fun TopicsScreen(state: TopicsState, onIntent: (TopicsIntent) -> Unit) {
                 }
             }
         }
+    }
     }
 }
 

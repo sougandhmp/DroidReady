@@ -35,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.smp.droidready.R
 import com.smp.droidready.domain.model.Question
+import com.smp.droidready.domain.model.Tracks
 import com.smp.droidready.presentation.components.DroidCard
 import com.smp.droidready.presentation.components.Eyebrow
 import com.smp.droidready.presentation.components.LargeCardShape
@@ -68,7 +69,9 @@ fun DetailSections(state: QuestionState, question: Question, onIntent: (Question
                 padding = PaddingValues(0.dp),
                 spacing = 0.dp,
             ) {
-                SectionHeader(detail, reviewed, open) { onIntent(QuestionIntent.ToggleDetail(detail)) }
+                SectionHeader(detail, reviewed, question.tracks.isNotEmpty(), open) {
+                    onIntent(QuestionIntent.ToggleDetail(detail))
+                }
                 if (open) {
                     SectionBody(detail, question, reviewed) { onIntent(QuestionIntent.ReportProblem) }
                 }
@@ -78,7 +81,13 @@ fun DetailSections(state: QuestionState, question: Question, onIntent: (Question
 }
 
 @Composable
-private fun SectionHeader(detail: Detail, reviewed: String?, open: Boolean, onToggle: () -> Unit) {
+private fun SectionHeader(
+    detail: Detail,
+    reviewed: String?,
+    hasTracks: Boolean,
+    open: Boolean,
+    onToggle: () -> Unit,
+) {
     val colors = DroidTheme.colors
     val (mark, badge, onBadge) = when (detail) {
         Detail.Why -> Triple("i", colors.goodContainer, colors.onGoodContainer)
@@ -99,7 +108,7 @@ private fun SectionHeader(detail: Detail, reviewed: String?, open: Boolean, onTo
         Detail.Mistake -> stringResource(R.string.peek_mistake)
         Detail.FollowUp -> stringResource(R.string.peek_follow_up)
         Detail.About -> reviewed?.let { stringResource(R.string.last_reviewed, it) }
-            ?: stringResource(R.string.peek_about)
+            ?: stringResource(if (hasTracks) R.string.peek_about else R.string.peek_about_no_tracks)
     }
     val expanded = stringResource(if (open) R.string.expanded else R.string.collapsed)
     Row(
@@ -178,6 +187,10 @@ private fun SectionBody(detail: Detail, question: Question, reviewed: String?, o
                     }
                     Detail.About -> {
                         reviewed?.let { Text(stringResource(R.string.last_reviewed, it), style = style, color = content) }
+                        if (question.tracks.isNotEmpty()) {
+                            val tracks = question.tracks.joinToString { Tracks.label(it) }
+                            Text(stringResource(R.string.about_tracks, tracks), style = style, color = content)
+                        }
                         Text(stringResource(R.string.question_id, question.id), style = style, color = content)
                     }
                 }

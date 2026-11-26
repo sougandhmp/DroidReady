@@ -1,5 +1,8 @@
 package com.smp.droidready.presentation.reader
 
+import com.smp.droidready.presentation.components.SideMargins
+import com.smp.droidready.presentation.components.ReadingWidth
+import com.smp.droidready.presentation.components.centered
 import com.smp.droidready.domain.model.TextSize
 import com.smp.droidready.presentation.components.IconAction
 import com.smp.droidready.presentation.components.MarkdownBlock
@@ -57,7 +60,7 @@ fun ReaderScreen(state: ReaderState, onIntent: (ReaderIntent) -> Unit) {
     val targetIndex = remember(state.startAt, items) { findTargetIndex(items, state.startAt) }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = targetIndex)
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.centered().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconAction(R.drawable.ic_back, stringResource(R.string.back), {
                 onIntent(ReaderIntent.BackClicked)
             })
@@ -70,13 +73,14 @@ fun ReaderScreen(state: ReaderState, onIntent: (ReaderIntent) -> Unit) {
             )
             TextSizeMenu(state.textSize) { onIntent(ReaderIntent.TextSizeChanged(it)) }
         }
-        TextScale(state.textSize) { LazyColumn(
+        TextScale(state.textSize) { SideMargins(ReadingWidth) { side -> LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = side, end = side, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            items(items) { item ->
+            // Keys keep each card's open or closed state with its own card.
+            items(items, key = { it.rawIndices.first }) { item ->
                 when (item) {
                     is ReaderItem.Markdown -> MarkdownBlock(
                         block = item.block,
@@ -122,7 +126,7 @@ fun ReaderScreen(state: ReaderState, onIntent: (ReaderIntent) -> Unit) {
                 }
             }
         }
-    } }
+    } } }
 }
 
 @Composable

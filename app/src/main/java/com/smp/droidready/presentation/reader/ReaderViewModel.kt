@@ -1,9 +1,11 @@
 package com.smp.droidready.presentation.reader
 
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import com.smp.droidready.presentation.navigation.ReaderKey
 import com.smp.droidready.core.di.DefaultDispatcher
-import javax.inject.Inject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.smp.droidready.core.markdown.Block
 import com.smp.droidready.core.markdown.MarkdownParser
@@ -54,9 +56,9 @@ sealed interface ReaderEffect {
     data object Close : ReaderEffect
 }
 
-@HiltViewModel
-class ReaderViewModel @Inject constructor(
-    savedState: SavedStateHandle,
+@HiltViewModel(assistedFactory = ReaderViewModel.Factory::class)
+class ReaderViewModel @AssistedInject constructor(
+    @Assisted private val key: ReaderKey,
     observeContent: ObserveContentUseCase,
     observeProgress: ObserveProgressUseCase,
     observeSettings: ObserveSettingsUseCase,
@@ -68,9 +70,9 @@ class ReaderViewModel @Inject constructor(
     private val syncContent: SyncContentUseCase,
     @param:DefaultDispatcher private val dispatcher: CoroutineDispatcher,
 ) : MviViewModel<ReaderState, ReaderIntent, ReaderEffect>(
-    ReaderState(startAt = savedState["block"] ?: 0)
+    ReaderState(startAt = key.block)
 ) {
-    private val topicId: String = savedState.get<String>("topicId").orEmpty()
+    private val topicId: String = key.topicId
 
     init {
         viewModelScope.launch {
@@ -120,5 +122,10 @@ class ReaderViewModel @Inject constructor(
             ReaderIntent.BackClicked -> send(ReaderEffect.Close)
             ReaderIntent.Retry -> viewModelScope.launch { syncContent(requested = true) }
         }
+    }
+
+    @AssistedFactory
+    interface Factory {
+        fun create(key: ReaderKey): ReaderViewModel
     }
 }

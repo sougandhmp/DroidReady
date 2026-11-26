@@ -1,5 +1,13 @@
 package com.smp.droidready.presentation.topic
 
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import com.smp.droidready.presentation.components.SideMargins
+import com.smp.droidready.presentation.components.CollectionWidth
+import com.smp.droidready.presentation.components.MinCardWidth
+import com.smp.droidready.presentation.components.centered
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -14,8 +22,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -53,7 +59,12 @@ import com.smp.droidready.presentation.theme.DroidReadyTheme
 import com.smp.droidready.presentation.theme.DroidTheme
 
 @Composable
-fun TopicScreen(state: TopicState, onIntent: (TopicIntent) -> Unit) {
+fun TopicScreen(
+    state: TopicState,
+    onIntent: (TopicIntent) -> Unit,
+    /** The question showing beside the list, if any. */
+    chosenQuestion: String? = null,
+) {
     val topic = state.topic
     if (topic == null) {
         MissingContent(state.status, { onIntent(TopicIntent.Retry) }) {
@@ -72,15 +83,18 @@ fun TopicScreen(state: TopicState, onIntent: (TopicIntent) -> Unit) {
             onPractice = { onIntent(TopicIntent.PracticeClicked) },
         )
 
-        LazyColumn(
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
+        SideMargins(CollectionWidth) { side ->
+        LazyVerticalGrid(
+            GridCells.Adaptive(MinCardWidth),
+            contentPadding = PaddingValues(start = side, end = side, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 TopicHeaderCard(topic = topic)
             }
 
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 NotesCard(
                     notesRead = topic.notesRead,
                     onClick = { onIntent(TopicIntent.NotesClicked) },
@@ -88,7 +102,7 @@ fun TopicScreen(state: TopicState, onIntent: (TopicIntent) -> Unit) {
             }
 
             if (state.questions.isNotEmpty()) {
-                item {
+                item(span = { GridItemSpan(maxLineSpan) }) {
                     QuestionsSectionHeader(
                         shownCount = shown.size,
                         totalCount = state.questions.size,
@@ -100,7 +114,7 @@ fun TopicScreen(state: TopicState, onIntent: (TopicIntent) -> Unit) {
                 }
 
                 if (state.hasLevels) {
-                    item {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
                         LevelFilter(
                             selected = state.filter,
                             onSelect = { onIntent(TopicIntent.FilterChanged(it)) },
@@ -110,7 +124,7 @@ fun TopicScreen(state: TopicState, onIntent: (TopicIntent) -> Unit) {
             }
 
             if (shown.isEmpty()) {
-                item {
+                item(span = { GridItemSpan(maxLineSpan) }) {
                     if (state.questions.isEmpty()) {
                         EmptyState(
                             icon = R.drawable.ic_book,
@@ -123,7 +137,7 @@ fun TopicScreen(state: TopicState, onIntent: (TopicIntent) -> Unit) {
                         EmptyState(
                             icon = R.drawable.ic_search,
                             title = stringResource(R.string.no_matching),
-                            body = stringResource(R.string.no_matching),
+                            body = stringResource(R.string.no_matching_body),
                             action = stringResource(R.string.clear_filters),
                             onAction = {
                                 onIntent(TopicIntent.FilterChanged(null))
@@ -138,8 +152,10 @@ fun TopicScreen(state: TopicState, onIntent: (TopicIntent) -> Unit) {
                     question = question,
                     onClick = { onIntent(TopicIntent.QuestionClicked(question.id)) },
                     learned = question.id in state.mastered,
+                    chosen = question.id == chosenQuestion,
                 )
             }
+        }
         }
     }
 }
@@ -152,7 +168,7 @@ private fun TopBar(
 ) {
     Row(
         Modifier
-            .fillMaxWidth()
+            .centered(CollectionWidth)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,

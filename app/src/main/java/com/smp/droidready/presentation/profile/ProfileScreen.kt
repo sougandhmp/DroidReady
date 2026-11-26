@@ -1,5 +1,7 @@
 package com.smp.droidready.presentation.profile
 
+import androidx.compose.foundation.layout.safeDrawingPadding
+import com.smp.droidready.presentation.components.centered
 import com.smp.droidready.domain.model.TextSize
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextAlign
@@ -31,7 +33,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -85,8 +86,9 @@ fun ProfileScreen(state: ProfileState, darkTheme: Boolean, onIntent: (ProfileInt
     Column(
         Modifier
             .fillMaxSize()
-            .statusBarsPadding()
+            .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
+            .centered()
             .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {

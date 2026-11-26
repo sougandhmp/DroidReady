@@ -23,6 +23,15 @@ di/            Hilt modules
 and the screen draws it. Navigation is sent as a one-off effect. Screens receive only
 `state` and `onIntent`; `navigation/DroidReadyRoot.kt` connects them to ViewModels.
 
+**Navigation:** Navigation 3. `navigation/Keys.kt` has one typed key for each screen, which
+ViewModels receive through Hilt's assisted injection. Each tab keeps its own history in
+`NavigationState.kt`. Screens read changing values from state, because Navigation 3 keeps
+each screen's content once it is added.
+
+**Tablets:** the navigation is a bottom bar or a side rail, depending on the window. In
+windows at least 840 dp wide and 480 dp tall, a topic's questions and the Saved list stay
+beside the chosen question. Questions opened from Home, search or a widget fill the window.
+
 ## Features that use the phone
 
 - **Daily reminder:** `data/reminder`, a chain of one WorkManager request per day aimed at

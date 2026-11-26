@@ -1,7 +1,10 @@
 package com.smp.droidready.presentation.topic
 
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import com.smp.droidready.presentation.navigation.TopicKey
 import com.smp.droidready.domain.model.Tracks
-import javax.inject.Inject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -52,8 +55,9 @@ sealed interface TopicEffect {
     data object Close : TopicEffect
 }
 
-@HiltViewModel
-class TopicViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = TopicViewModel.Factory::class)
+class TopicViewModel @AssistedInject constructor(
+    @Assisted private val key: TopicKey,
     private val savedState: SavedStateHandle,
     observeContent: ObserveContentUseCase,
     observeProgress: ObserveProgressUseCase,
@@ -62,11 +66,11 @@ class TopicViewModel @Inject constructor(
 ) : MviViewModel<TopicState, TopicIntent, TopicEffect>(
     TopicState(
         filter = savedState.get<String>(FILTER)?.let(Level::of),
-        // The route gives the starting track; an empty string means the user chose "All".
-        track = savedState.get<String>(TRACK)?.ifEmpty { null },
+        // The key gives the starting track; an empty string means the user chose "All".
+        track = (savedState.get<String>(TRACK) ?: key.track)?.ifEmpty { null },
     )
 ) {
-    private val topicId: String = savedState.get<String>("topicId").orEmpty()
+    private val topicId: String = key.topicId
 
     init {
         viewModelScope.launch {
@@ -105,6 +109,11 @@ class TopicViewModel @Inject constructor(
             TopicIntent.BackClicked -> send(TopicEffect.Close)
             TopicIntent.Retry -> viewModelScope.launch { syncContent(requested = true) }
         }
+    }
+
+    @AssistedFactory
+    interface Factory {
+        fun create(key: TopicKey): TopicViewModel
     }
 
     private companion object {

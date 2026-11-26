@@ -1,5 +1,6 @@
 package com.smp.droidready.presentation.reader
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,7 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -158,7 +158,7 @@ fun CommonMistakeCard(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    var open by remember { mutableStateOf(true) }
+    var open by rememberSaveable { mutableStateOf(true) }
     val colors = DroidTheme.colors
     DroidCard(
         modifier = modifier.fillMaxWidth().animateContentSize(),
@@ -202,7 +202,7 @@ fun FollowUpCard(
     text: String? = null,
     bullets: List<String> = emptyList(),
 ) {
-    var open by remember { mutableStateOf(true) }
+    var open by rememberSaveable { mutableStateOf(true) }
     val colors = DroidTheme.colors
     DroidCard(
         modifier = modifier.fillMaxWidth().animateContentSize(),

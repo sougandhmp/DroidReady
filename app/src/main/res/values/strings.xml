@@ -183,6 +183,8 @@
     <string name="filter_by_track">Filter by track</string>
 
     <string name="no_matching">No questions match these filters.</string>
+    <string name="choose_question">Choose a question from the list to see it here.</string>
+    <string name="no_matching_body">Choose another level, or clear the filter to see every question.</string>
     <string name="all_levels">All levels</string>
     <string name="why_they_ask">Why they ask this</string>
     <string name="common_mistake">Common mistake</string>
@@ -216,6 +218,7 @@
     <string name="peek_mistake">A slip to avoid</string>
     <string name="peek_follow_up">Try it yourself first</string>
     <string name="peek_about">Tracks and question ID</string>
+    <string name="peek_about_no_tracks">Question ID</string>
     <string name="follow_up_hint">Think it through, then say your answer out loud.</string>
     <string name="about_tracks">Tracks: %1$s</string>
     <string name="question_id">Question ID: %1$s</string>

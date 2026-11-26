@@ -1,5 +1,7 @@
 package com.smp.droidready.presentation.components
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import com.smp.droidready.domain.model.Level
 import com.smp.droidready.domain.model.Question
 import com.smp.droidready.domain.model.SyncError
@@ -64,12 +66,12 @@ fun DroidCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     shape: RoundedCornerShape = CardShape,
+    border: BorderStroke = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     padding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     spacing: Dp = 6.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val color = MaterialTheme.colorScheme.surfaceContainer
-    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     val body: @Composable () -> Unit = {
         Column(Modifier.padding(padding), Arrangement.spacedBy(spacing), content = content)
     }
@@ -211,8 +213,18 @@ fun QuestionCard(
     modifier: Modifier = Modifier,
     overline: String? = null,
     learned: Boolean = false,
+    /** Marks the question showing beside this list. */
+    chosen: Boolean = false,
 ) {
-    DroidCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
+    DroidCard(
+        modifier = modifier.fillMaxWidth().semantics { selected = chosen },
+        onClick = onClick,
+        border = if (chosen) {
+            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        } else {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        },
+    ) {
         if (overline != null) {
             Text(
                 overline,

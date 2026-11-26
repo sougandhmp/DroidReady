@@ -1,48 +1,66 @@
 package com.smp.droidready.presentation.navigation
 
-import com.smp.droidready.presentation.components.LimitedTextScale
-import androidx.compose.runtime.LaunchedEffect
-import android.net.Uri
-import com.smp.droidready.presentation.ProblemReport
 import android.widget.Toast
 import androidx.annotation.DrawableRes
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.recalculateWindowInsets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.material3.WideNavigationRailItemDefaults
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
+import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
+import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldValue
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavHostController
-import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import androidx.window.core.layout.WindowSizeClass
 import com.smp.droidready.R
-import com.smp.droidready.domain.model.Level
 import com.smp.droidready.domain.model.Settings
+import com.smp.droidready.presentation.ProblemReport
+import com.smp.droidready.presentation.components.LimitedTextScale
 import com.smp.droidready.presentation.home.HomeEffect
 import com.smp.droidready.presentation.home.HomeScreen
 import com.smp.droidready.presentation.home.HomeViewModel
@@ -63,48 +81,23 @@ import com.smp.droidready.presentation.reader.ReaderViewModel
 import com.smp.droidready.presentation.saved.SavedEffect
 import com.smp.droidready.presentation.saved.SavedScreen
 import com.smp.droidready.presentation.saved.SavedViewModel
-import com.smp.droidready.presentation.topics.TopicsEffect
-import com.smp.droidready.presentation.topics.TopicsScreen
-import com.smp.droidready.presentation.topics.TopicsViewModel
 import com.smp.droidready.presentation.topic.TopicEffect
 import com.smp.droidready.presentation.topic.TopicScreen
 import com.smp.droidready.presentation.topic.TopicViewModel
+import com.smp.droidready.presentation.topics.TopicsEffect
+import com.smp.droidready.presentation.topics.TopicsScreen
+import com.smp.droidready.presentation.topics.TopicsViewModel
 import com.smp.droidready.presentation.welcome.WelcomeEffect
 import com.smp.droidready.presentation.welcome.WelcomeScreen
 import com.smp.droidready.presentation.welcome.WelcomeViewModel
 
-private enum class Tab(val route: String, @param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
-    Home("home", R.string.home, R.drawable.ic_home),
-    Topics("topics", R.string.topics, R.drawable.ic_topics),
-    Practice("quiz", R.string.practice, R.drawable.ic_practice),
-    Saved("saved", R.string.saved, R.drawable.ic_bookmark),
-    Profile("profile", R.string.profile, R.drawable.ic_person),
-}
-
-private object Routes {
-    const val WELCOME = "welcome"
-    const val QUIZ = "quiz?topic={topic}&track={track}"
-    const val TOPIC = "topic/{topicId}?track={track}"
-    const val READER = "reader/{topicId}?block={block}"
-    const val QUESTION = "question/{questionId}?level={level}&track={track}"
-
-    fun quiz(topicId: String? = null, track: String? = null): String {
-        val query = listOfNotNull(
-            topicId?.let { "topic=$it" },
-            track?.let { "track=${Uri.encode(it)}" },
-        ).joinToString("&")
-        return "quiz" + if (query.isEmpty()) "" else "?$query"
-    }
-    fun topic(topicId: String, track: String? = null) =
-        "topic/$topicId" + if (track == null) "" else "?track=${Uri.encode(track)}"
-    fun reader(topicId: String, block: Int = 0) = "reader/$topicId?block=$block"
-    fun question(id: String, level: Level? = null, track: String? = null): String {
-        val query = listOfNotNull(
-            level?.let { "level=${it.name}" },
-            track?.let { "track=${Uri.encode(it)}" },
-        ).joinToString("&")
-        return "question/$id" + if (query.isEmpty()) "" else "?$query"
-    }
+/** The navigation items. Practice has no history: it opens a quiz over the current tab. */
+private enum class Tab(val key: TabKey?, @param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
+    Home(HomeKey, R.string.home, R.drawable.ic_home),
+    Topics(TopicsKey, R.string.topics, R.drawable.ic_topics),
+    Practice(null, R.string.practice, R.drawable.ic_practice),
+    Saved(SavedKey, R.string.saved, R.drawable.ic_bookmark),
+    Profile(ProfileKey, R.string.profile, R.drawable.ic_person),
 }
 
 /** [settings] is null until read, so a returning user never sees the welcome screen flash. */
@@ -118,213 +111,313 @@ fun DroidReadyRoot(
     onDailyQuizOpened: () -> Unit = {},
 ) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        settings?.let {
+        if (settings == null) return@Surface
+        // Decided once: saving that onboarding is done must not remove the screen by itself.
+        var welcoming by rememberSaveable { mutableStateOf(!settings.onboarded) }
+        if (welcoming) {
+            Welcome(onFinished = { welcoming = false })
+        } else {
             AppNavigation(
-                it.onboarded, darkTheme, requestedQuestion, onQuestionOpened,
+                darkTheme, requestedQuestion, onQuestionOpened,
                 requestedDailyQuiz, onDailyQuizOpened,
             )
         }
     }
 }
 
+/** Shown instead of the app, so there is nothing to go back to. */
+@Composable
+private fun Welcome(onFinished: () -> Unit) {
+    val viewModel: WelcomeViewModel = hiltViewModel()
+    CollectEffects(viewModel.effects) {
+        when (it) {
+            WelcomeEffect.OpenHome -> onFinished()
+        }
+    }
+    WelcomeScreen(viewModel::onIntent)
+}
+
 /**
  * Connects each screen to its ViewModel: state goes down, intents go up, and effects
- * become navigation. Screens know nothing about ViewModels or routes.
+ * become navigation. Screens know nothing about ViewModels or keys.
  */
 @Composable
-private inline fun <State, Intent, Effect, reified VM : MviViewModel<State, Intent, Effect>> Mvi(
-    noinline onEffect: (Effect) -> Unit,
+private fun <State, Intent, Effect> Mvi(
+    viewModel: MviViewModel<State, Intent, Effect>,
+    onEffect: (Effect) -> Unit,
     content: @Composable (State, (Intent) -> Unit) -> Unit,
 ) {
-    val viewModel: VM = hiltViewModel<VM>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     CollectEffects(viewModel.effects, onEffect)
     content(state, viewModel::onIntent)
 }
 
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 private fun AppNavigation(
-    onboarded: Boolean,
     darkTheme: Boolean,
     requestedQuestion: String?,
     onQuestionOpened: () -> Unit,
     requestedDailyQuiz: Boolean,
     onDailyQuizOpened: () -> Unit,
 ) {
-    val navController = rememberNavController()
-    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
-    // Fixed for the life of the graph, even after onboarding is saved.
-    val start = rememberSaveable { if (onboarded) Tab.Home.route else Routes.WELCOME }
-    // Waits for the graph, and for the welcome screen to be dealt with.
-    LaunchedEffect(requestedQuestion, currentRoute) {
-        if (requestedQuestion != null && currentRoute != null && currentRoute != Routes.WELCOME) {
-            navController.navigate(Routes.question(requestedQuestion)) { launchSingleTop = true }
+    val navigator = rememberNavigator()
+    LaunchedEffect(requestedQuestion) {
+        if (requestedQuestion != null) {
+            navigator.openQuestion(QuestionKey(requestedQuestion, standalone = true))
             onQuestionOpened()
         }
     }
-    LaunchedEffect(requestedDailyQuiz, currentRoute) {
-        if (requestedDailyQuiz && currentRoute != null && currentRoute != Routes.WELCOME) {
-            // Replaces a quiz already open, so tapping the widget always shows Daily 5.
-            navController.navigate(Routes.quiz()) {
-                popUpTo(Routes.QUIZ) { inclusive = true }
-            }
+    LaunchedEffect(requestedDailyQuiz) {
+        if (requestedDailyQuiz) {
+            navigator.openDailyQuiz(QuizKey(visit = System.nanoTime()))
             onDailyQuizOpened()
         }
     }
-    // Practice is a full-screen quiz, so it hides the bar.
-    val barTabs = Tab.entries.filter { it != Tab.Practice }.map { it.route }
 
-    Scaffold(
-        bottomBar = {
-            if (currentRoute in barTabs) BottomBar(currentRoute) { navController.openTab(it) }
+    // A list and what is chosen from it sit side by side when there is room for both.
+    // A phone on its side is wide enough but too short, so it keeps to one pane.
+    val window = currentWindowAdaptiveInfoV2()
+    val tallEnough = window.windowSizeClass.isHeightAtLeastBreakpoint(
+        WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND,
+    )
+    val directive = calculatePaneScaffoldDirective(window).let {
+        if (tallEnough) it else it.copy(maxHorizontalPartitions = 1)
+    }
+    val twoPanes = directive.maxHorizontalPartitions > 1
+    val listDetail = rememberListDetailSceneStrategy<NavKey>(
+        // Back removes one screen at a time, however many panes are showing.
+        backNavigationBehavior = BackNavigationBehavior.PopLatest,
+        directive = directive,
+    )
+    // The question showing beside a list, which moves on as questions are rated.
+    var shownQuestion by rememberSaveable { mutableStateOf<String?>(null) }
+    val current = navigator.current
+    val chosenQuestion =
+        shownQuestion.takeIf { twoPanes && current is QuestionKey && !current.standalone }
+    // Navigation 3 keeps each screen's content, so a plain value passed to it would stay as
+    // it was when the screen was added. Screens read these states as they draw.
+    val screenValues = ScreenValues(
+        darkTheme = rememberUpdatedState(darkTheme),
+        twoPanes = rememberUpdatedState(twoPanes),
+        chosenQuestion = rememberUpdatedState(chosenQuestion),
+    )
+
+    // Tabs show the navigation, and so does a list with room for its detail. A screen
+    // that fills the window hides it.
+    val showNavigation = current is TabKey || twoPanes &&
+        (current is TopicKey || current is QuestionKey && !current.standalone)
+    val navigationState = rememberNavigationSuiteScaffoldState(
+        if (showNavigation) {
+            NavigationSuiteScaffoldValue.Visible
+        } else {
+            NavigationSuiteScaffoldValue.Hidden
+        }
+    )
+    LaunchedEffect(showNavigation) {
+        if (showNavigation) navigationState.show() else navigationState.hide()
+    }
+    // A bottom bar in narrow or short windows, and a rail at the side in larger ones.
+    val type = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfo())
+
+    NavigationSuiteScaffold(
+        navigationItems = {
+            NavigationItems(type, navigator.tab) { tab ->
+                val key = tab.key
+                if (key == null) {
+                    navigator.open(QuizKey(visit = System.nanoTime()))
+                } else {
+                    navigator.selectTab(key)
+                }
+            }
         },
-        contentWindowInsets = WindowInsets(0),
-    ) { padding ->
-        NavHost(
-            navController = navController,
-            startDestination = start,
+        navigationSuiteType = type,
+        navigationSuiteColors = NavigationSuiteDefaults.colors(
+            shortNavigationBarContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            wideNavigationRailColors = WideNavigationRailDefaults.colors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            ),
+        ),
+        state = navigationState,
+        navigationItemVerticalArrangement = Arrangement.Center,
+    ) {
+        val openLink = rememberLinkOpener()
+        // Each tab's history is decorated on its own, so it keeps its state while another
+        // tab shows.
+        val entries = navigator.stacks.mapValues { (tab, stack) ->
+            key(tab) {
+                rememberDecoratedNavEntries(
+                    backStack = stack,
+                    entryDecorators = listOf(
+                        rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
+                        rememberViewModelStoreNavEntryDecorator<NavKey>(),
+                    ),
+                    entryProvider = screens(
+                        tab, navigator, screenValues,
+                        onQuestionShown = { shownQuestion = it },
+                        openLink = openLink,
+                    ),
+                )
+            }
+        }
+        NavDisplay(
+            entries = navigator.tabsInUse.flatMap { entries.getValue(it) },
+            onBack = navigator::back,
+            sceneStrategies = listOf(listDetail),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .consumeWindowInsets(padding)
+                // The navigation takes part of the window, so insets such as the keyboard's
+                // are measured again from where the content really is.
+                .recalculateWindowInsets()
                 .imePadding(),
-        ) {
-            tabs(navController, darkTheme)
-            details(navController)
-        }
+        )
     }
 }
 
-private fun NavGraphBuilder.tabs(navController: NavHostController, darkTheme: Boolean) {
-    composable(Routes.WELCOME) {
-        val viewModel: WelcomeViewModel = hiltViewModel()
-        CollectEffects(viewModel.effects) {
+/** What screens need that can change while they are open. */
+private class ScreenValues(
+    val darkTheme: State<Boolean>,
+    val twoPanes: State<Boolean>,
+    /** The question showing beside a list, if any. */
+    val chosenQuestion: State<String?>,
+)
+
+/** Every screen, as it appears in the history of [tab]. */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private fun screens(
+    tab: TabKey,
+    navigator: Navigator,
+    values: ScreenValues,
+    onQuestionShown: (String) -> Unit,
+    openLink: (String) -> Unit,
+): (NavKey) -> NavEntry<NavKey> = entryProvider {
+    // Two tabs can hold equal keys. Naming the tab keeps their state and ViewModels apart.
+    val contentKey = { key: NavKey -> "$tab/$key" }
+
+    entry<HomeKey>(clazzContentKey = contentKey) {
+        Mvi(hiltViewModel<HomeViewModel>(), onEffect = {
             when (it) {
-                WelcomeEffect.OpenHome -> navController.navigate(Tab.Home.route) {
-                    popUpTo(Routes.WELCOME) { inclusive = true }
-                }
+                is HomeEffect.OpenTopic -> navigator.open(TopicKey(it.id))
+                is HomeEffect.OpenNotes -> navigator.open(ReaderKey(it.id))
+                HomeEffect.OpenDailyQuiz -> navigator.open(QuizKey(visit = System.nanoTime()))
+                HomeEffect.OpenTopics -> navigator.selectTab(TopicsKey)
+                is HomeEffect.OpenQuestion ->
+                    navigator.openQuestion(QuestionKey(it.id, standalone = true))
+                HomeEffect.OpenProfile -> navigator.selectTab(ProfileKey)
             }
+        }) { state, onIntent -> HomeScreen(state, onIntent) }
+    }
+
+    entry<TopicsKey>(clazzContentKey = contentKey) {
+        Mvi(hiltViewModel<TopicsViewModel>(), onEffect = {
+            when (it) {
+                is TopicsEffect.OpenTopic -> navigator.open(TopicKey(it.id, it.track))
+                // A search result has no list to sit beside.
+                is TopicsEffect.OpenQuestion ->
+                    navigator.openQuestion(QuestionKey(it.id, standalone = true))
+                is TopicsEffect.OpenNotes -> navigator.open(ReaderKey(it.topicId, it.blockIndex))
+            }
+        }) { state, onIntent -> TopicsScreen(state, onIntent) }
+    }
+
+    entry<SavedKey>(
+        clazzContentKey = contentKey,
+        metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { ChooseQuestion() }),
+    ) {
+        Mvi(hiltViewModel<SavedViewModel>(), onEffect = {
+            when (it) {
+                is SavedEffect.OpenQuestion -> navigator.openQuestion(QuestionKey(it.id))
+                SavedEffect.OpenTopics -> navigator.selectTab(TopicsKey)
+            }
+        }) { state, onIntent -> SavedScreen(state, onIntent, values.chosenQuestion.value) }
+    }
+
+    entry<ProfileKey>(clazzContentKey = contentKey) {
+        Mvi(hiltViewModel<ProfileViewModel>(), onEffect = {
+            when (it) {
+                ProfileEffect.OpenFeedback -> openLink(ProblemReport.NEW_ISSUE)
+            }
+        }) { state, onIntent -> ProfileScreen(state, values.darkTheme.value, onIntent) }
+    }
+
+    entry<TopicKey>(
+        clazzContentKey = contentKey,
+        metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { ChooseQuestion() }),
+    ) { key ->
+        val viewModel = hiltViewModel<TopicViewModel, TopicViewModel.Factory>(
+            creationCallback = { it.create(key) },
+        )
+        Mvi(viewModel, onEffect = {
+            when (it) {
+                is TopicEffect.OpenQuestion ->
+                    navigator.openQuestion(QuestionKey(it.id, it.level, it.track))
+                is TopicEffect.OpenQuiz ->
+                    navigator.open(QuizKey(it.topicId, it.track, System.nanoTime()))
+                is TopicEffect.OpenNotes -> navigator.open(ReaderKey(it.topicId))
+                TopicEffect.Close -> navigator.close(key)
+            }
+        }) { state, onIntent -> TopicScreen(state, onIntent, values.chosenQuestion.value) }
+    }
+
+    entry<QuestionKey>(
+        clazzContentKey = contentKey,
+        metadata = { key ->
+            if (key.standalone) emptyMap() else ListDetailSceneStrategy.detailPane()
+        },
+    ) { key ->
+        val viewModel = hiltViewModel<QuestionViewModel, QuestionViewModel.Factory>(
+            creationCallback = { it.create(key) },
+        )
+        Mvi(viewModel, onEffect = {
+            when (it) {
+                QuestionEffect.Close -> navigator.close(key)
+                is QuestionEffect.OpenLink -> openLink(it.url)
+            }
+        }) { state, onIntent ->
+            val shown = state.question?.id
+            if (!key.standalone) {
+                LaunchedEffect(shown) { shown?.let(onQuestionShown) }
+            }
+            // Beside its list there is nothing to go back to: the list is already there.
+            QuestionScreen(state, onIntent, showBack = key.standalone || !values.twoPanes.value)
         }
-        WelcomeScreen(viewModel::onIntent)
     }
-    composable(Tab.Home.route) {
-        Mvi<_, _, HomeEffect, HomeViewModel>(
-            onEffect = {
-                when (it) {
-                    is HomeEffect.OpenTopic -> navController.navigate(Routes.topic(it.id))
-                    is HomeEffect.OpenNotes -> navController.navigate(Routes.reader(it.id))
-                    HomeEffect.OpenDailyQuiz -> navController.navigate(Routes.quiz())
-                    HomeEffect.OpenTopics -> navController.openTab(Tab.Topics)
-                    is HomeEffect.OpenQuestion -> navController.navigate(Routes.question(it.id))
-                    HomeEffect.OpenProfile -> navController.openTab(Tab.Profile)
-                }
-            },
-        ) { state, onIntent -> HomeScreen(state, onIntent) }
-    }
-    composable(Tab.Topics.route) {
-        Mvi<_, _, TopicsEffect, TopicsViewModel>(
-            onEffect = {
-                navController.navigate(
-                    when (it) {
-                        is TopicsEffect.OpenTopic -> Routes.topic(it.id, it.track)
-                        is TopicsEffect.OpenQuestion -> Routes.question(it.id)
-                        is TopicsEffect.OpenNotes -> Routes.reader(it.topicId, it.blockIndex)
-                    }
-                )
-            },
-        ) { state, onIntent -> TopicsScreen(state, onIntent) }
-    }
-    composable(Tab.Profile.route) {
-        val openLink = rememberLinkOpener()
-        Mvi<_, _, ProfileEffect, ProfileViewModel>(
-            onEffect = {
-                when (it) {
-                    ProfileEffect.OpenFeedback -> openLink(ProblemReport.NEW_ISSUE)
-                }
-            },
-        ) { state, onIntent -> ProfileScreen(state, darkTheme, onIntent) }
-    }
-    composable(Tab.Saved.route) {
-        Mvi<_, _, SavedEffect, SavedViewModel>(
-            onEffect = {
-                when (it) {
-                    is SavedEffect.OpenQuestion -> navController.navigate(Routes.question(it.id))
-                    SavedEffect.OpenTopics -> navController.openTab(Tab.Topics)
-                }
-            },
-        ) { state, onIntent -> SavedScreen(state, onIntent) }
-    }
-}
 
-private fun NavGraphBuilder.details(navController: NavHostController) {
-    val close = { navController.popBackStack(); Unit }
-
-    composable(
-        Routes.QUIZ,
-        arguments = listOf(optionalString("topic"), optionalString("track")),
-    ) {
-        val openLink = rememberLinkOpener()
-        Mvi<_, _, QuizEffect, QuizViewModel>(
-            onEffect = {
-                when (it) {
-                    QuizEffect.Close -> close()
-                    is QuizEffect.OpenLink -> openLink(it.url)
-                }
-            },
-        ) { state, onIntent -> QuizScreen(state, onIntent) }
-    }
-    composable(Routes.TOPIC, arguments = listOf(optionalString("track"))) {
-        Mvi<_, _, TopicEffect, TopicViewModel>(
-            onEffect = {
-                when (it) {
-                    is TopicEffect.OpenQuestion ->
-                        navController.navigate(Routes.question(it.id, it.level, it.track))
-                    is TopicEffect.OpenQuiz -> navController.navigate(Routes.quiz(it.topicId, it.track))
-                    is TopicEffect.OpenNotes -> navController.navigate(Routes.reader(it.topicId))
-                    TopicEffect.Close -> close()
-                }
-            },
-        ) { state, onIntent -> TopicScreen(state, onIntent) }
-    }
-    composable(
-        Routes.QUESTION,
-        arguments = listOf(optionalString("level"), optionalString("track")),
-    ) {
-        val openLink = rememberLinkOpener()
-        Mvi<_, _, QuestionEffect, QuestionViewModel>(
-            onEffect = {
-                when (it) {
-                    QuestionEffect.Close -> close()
-                    is QuestionEffect.OpenLink -> openLink(it.url)
-                }
-            },
-        ) { state, onIntent -> QuestionScreen(state, onIntent) }
-    }
-    composable(
-        Routes.READER,
-        arguments = listOf(
-            navArgument("block") {
-                type = NavType.IntType
-                defaultValue = 0
+    entry<QuizKey>(clazzContentKey = contentKey) { key ->
+        val viewModel = hiltViewModel<QuizViewModel, QuizViewModel.Factory>(
+            creationCallback = { it.create(key) },
+        )
+        Mvi(viewModel, onEffect = {
+            when (it) {
+                QuizEffect.Close -> navigator.close(key)
+                is QuizEffect.OpenLink -> openLink(it.url)
             }
-        ),
-    ) {
-        Mvi<_, _, ReaderEffect, ReaderViewModel>(
-            onEffect = {
-                when (it) {
-                    is ReaderEffect.OpenNotes -> navController.navigate(Routes.reader(it.topicId)) {
-                        popUpTo(Routes.READER) { inclusive = true }
-                    }
-                    ReaderEffect.Close -> close()
-                }
-            },
-        ) { state, onIntent -> ReaderScreen(state, onIntent) }
+        }) { state, onIntent -> QuizScreen(state, onIntent) }
+    }
+
+    entry<ReaderKey>(clazzContentKey = contentKey) { key ->
+        val viewModel = hiltViewModel<ReaderViewModel, ReaderViewModel.Factory>(
+            creationCallback = { it.create(key) },
+        )
+        Mvi(viewModel, onEffect = {
+            when (it) {
+                is ReaderEffect.OpenNotes -> navigator.openNextNotes(ReaderKey(it.topicId))
+                ReaderEffect.Close -> navigator.close(key)
+            }
+        }) { state, onIntent -> ReaderScreen(state, onIntent) }
     }
 }
 
-private fun optionalString(name: String) = navArgument(name) {
-    type = NavType.StringType
-    nullable = true
+/** Fills the second pane until a question is chosen. */
+@Composable
+private fun ChooseQuestion() {
+    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+        Text(
+            stringResource(R.string.choose_question),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
 }
 
 /** Opens a web page, saying so if nothing on the phone can. */
@@ -342,39 +435,38 @@ private fun rememberLinkOpener(): (String) -> Unit {
 }
 
 @Composable
-private fun BottomBar(currentRoute: String?, onSelect: (Tab) -> Unit) {
-    Column {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-            Tab.entries.forEach { tab ->
-                NavigationBarItem(
-                    selected = currentRoute == tab.route,
-                    onClick = { onSelect(tab) },
-                    icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                    label = {
-                        // Screen readers and the page itself still get the full text size.
-                        LimitedTextScale(1.3f) {
-                            Text(stringResource(tab.label), maxLines = 1, softWrap = false)
-                        }
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                    ),
-                )
-            }
-        }
+private fun NavigationItems(
+    type: NavigationSuiteType,
+    selectedTab: TabKey,
+    onSelect: (Tab) -> Unit,
+) {
+    val selectedText = MaterialTheme.colorScheme.primary
+    val rail = type == NavigationSuiteType.WideNavigationRailCollapsed ||
+        type == NavigationSuiteType.WideNavigationRailExpanded
+    val colors = if (rail) {
+        WideNavigationRailItemDefaults.colors(
+            selectedTextColorTopIconPosition = selectedText,
+            selectedTextColorStartIconPosition = selectedText,
+        )
+    } else {
+        ShortNavigationBarItemDefaults.colors(
+            selectedTextColorTopIconPosition = selectedText,
+            selectedTextColorStartIconPosition = selectedText,
+        )
     }
-}
-
-private fun NavHostController.openTab(tab: Tab) {
-    // Practice is a full-screen quiz that closes back to the current tab.
-    if (tab == Tab.Practice) {
-        navigate(Routes.quiz())
-        return
-    }
-    navigate(tab.route) {
-        popUpTo(Tab.Home.route) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
+    Tab.entries.forEach { tab ->
+        NavigationSuiteItem(
+            selected = selectedTab == tab.key,
+            onClick = { onSelect(tab) },
+            icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+            label = {
+                // Screen readers and the page itself still get the full text size.
+                LimitedTextScale(1.3f) {
+                    Text(stringResource(tab.label), maxLines = 1, softWrap = false)
+                }
+            },
+            navigationSuiteType = type,
+            colors = colors,
+        )
     }
 }

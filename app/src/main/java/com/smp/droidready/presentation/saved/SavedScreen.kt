@@ -1,5 +1,14 @@
 package com.smp.droidready.presentation.saved
 
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import com.smp.droidready.presentation.components.SideMargins
+import com.smp.droidready.presentation.components.CollectionWidth
+import com.smp.droidready.presentation.components.MinCardWidth
+import com.smp.droidready.presentation.components.centered
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.smp.droidready.presentation.components.hasVeryLargeText
@@ -20,10 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,26 +53,34 @@ import com.smp.droidready.R
 private const val CHART_BAR_HEIGHT = 60
 
 @Composable
-fun SavedScreen(state: SavedState, onIntent: (SavedIntent) -> Unit) {
+fun SavedScreen(
+    state: SavedState,
+    onIntent: (SavedIntent) -> Unit,
+    /** The question showing beside the list, if any. */
+    chosenQuestion: String? = null,
+) {
     val shown = state.shown
     if (state.nothingYet) {
         NothingSaved(state, onIntent)
         return
     }
 
-    LazyColumn(
-        Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 20.dp),
+    SideMargins(CollectionWidth, Modifier.safeDrawingPadding()) { side ->
+    LazyVerticalGrid(
+        GridCells.Adaptive(MinCardWidth),
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = side, end = side, top = 24.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
+        item(span = { GridItemSpan(maxLineSpan) }) {
             Text(
                 stringResource(R.string.your_progress),
                 Modifier.semantics { heading() },
                 style = MaterialTheme.typography.headlineLarge,
             )
         }
-        item {
+        item(span = { GridItemSpan(maxLineSpan) }) {
             val stats = listOf(
                 "${state.masteredCount}" to stringResource(R.string.learned),
                 "${state.streak}" to stringResource(R.string.day_streak),
@@ -87,8 +101,8 @@ fun SavedScreen(state: SavedState, onIntent: (SavedIntent) -> Unit) {
                 }
             }
         }
-        item { WeekChart(state.week) }
-        item {
+        item(span = { GridItemSpan(maxLineSpan) }) { WeekChart(state.week) }
+        item(span = { GridItemSpan(maxLineSpan) }) {
             ListTabs(
                 stringResource(R.string.tab_bookmarked, state.bookmarked.size),
                 stringResource(R.string.tab_learning, state.learning.size),
@@ -97,15 +111,17 @@ fun SavedScreen(state: SavedState, onIntent: (SavedIntent) -> Unit) {
             )
         }
         if (shown.isEmpty()) {
-            item { EmptyList(state.showLearning, onIntent) }
+            item(span = { GridItemSpan(maxLineSpan) }) { EmptyList(state.showLearning, onIntent) }
         }
         items(shown, key = { it.id }) {
             QuestionCard(
                 it,
                 onClick = { onIntent(SavedIntent.QuestionClicked(it.id)) },
                 overline = state.topicTitles[it.topicId].orEmpty(),
+                chosen = it.id == chosenQuestion,
             )
         }
+    }
     }
 }
 
@@ -115,8 +131,9 @@ private fun NothingSaved(state: SavedState, onIntent: (SavedIntent) -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .statusBarsPadding()
+            .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
+            .centered()
             .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {

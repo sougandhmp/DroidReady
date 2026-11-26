@@ -1,5 +1,6 @@
 package com.smp.droidready.presentation.welcome
 
+import com.smp.droidready.presentation.components.centered
 import com.smp.droidready.presentation.components.CodeSurface
 import com.smp.droidready.presentation.components.LargeCardShape
 import com.smp.droidready.presentation.components.Pill
@@ -56,6 +57,7 @@ fun WelcomeScreen(onIntent: (WelcomeIntent) -> Unit) {
             Column(
                 Modifier
                     .verticalScroll(rememberScrollState())
+                    .centered(560.dp)
                     .heightIn(min = maxHeight)
                     .padding(horizontal = 24.dp, vertical = 24.dp),
                 verticalArrangement = Arrangement.SpaceBetween,

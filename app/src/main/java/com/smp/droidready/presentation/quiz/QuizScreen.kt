@@ -1,5 +1,8 @@
 package com.smp.droidready.presentation.quiz
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.key
+import com.smp.droidready.presentation.components.centered
 import androidx.compose.material3.TextButton
 import com.smp.droidready.domain.model.QuizKind
 import com.smp.droidready.presentation.components.Pill
@@ -9,13 +12,13 @@ import com.smp.droidready.presentation.components.EmptyContent
 import com.smp.droidready.presentation.components.Eyebrow
 import com.smp.droidready.presentation.components.IconAction
 import com.smp.droidready.presentation.components.InterviewNotes
+import com.smp.droidready.presentation.components.MarkdownText
 import com.smp.droidready.presentation.components.PrimaryButton
 import com.smp.droidready.presentation.components.ReportSheet
 import com.smp.droidready.presentation.components.SecondaryButton
 import com.smp.droidready.presentation.theme.DroidTheme
 import com.smp.droidready.presentation.theme.JetBrainsMono
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,7 +41,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,7 +62,7 @@ fun QuizScreen(state: QuizState, onIntent: (QuizIntent) -> Unit) {
     val close = { onIntent(QuizIntent.CloseClicked) }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(
-            Modifier.fillMaxWidth().padding(8.dp),
+            Modifier.centered().padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -122,7 +124,7 @@ fun QuizScreen(state: QuizState, onIntent: (QuizIntent) -> Unit) {
             state.status.busy || state.topicTitles.isEmpty() ->
                 EmptyContent(state.status, { onIntent(QuizIntent.Retry) }, Modifier.fillMaxSize())
 
-            else -> Text(stringResource(R.string.no_quiz), Modifier.padding(20.dp))
+            else -> Text(stringResource(R.string.no_quiz), Modifier.centered().padding(20.dp))
         }
     }
 }
@@ -157,9 +159,10 @@ private fun QuizQuestionBody(
     onReport: () -> Unit,
     modifier: Modifier,
 ) {
-    val scroll = remember(question.id) { ScrollState(0) }
+    // A new scroll position for each question, kept when the window changes.
+    val scroll = key(question.id) { rememberScrollState() }
     Column(
-        modifier.verticalScroll(scroll).padding(20.dp),
+        modifier.verticalScroll(scroll).centered().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Eyebrow(label)
@@ -168,7 +171,7 @@ private fun QuizQuestionBody(
             QuizKind.Bug -> KindPill(R.string.kind_bug)
             QuizKind.Concept -> Unit
         }
-        Text(
+        MarkdownText(
             question.question,
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.headlineSmall,
@@ -224,7 +227,7 @@ private fun QuizQuestionBody(
                     question.explanation,
                 )
             }
-            Text(
+            MarkdownText(
                 feedback,
                 Modifier
                     .fillMaxWidth()
@@ -300,10 +303,10 @@ private fun Option(
             ) {
                 Text(letter, color = onBadge, style = MaterialTheme.typography.labelLarge)
             }
-            Text(
+            val style = MaterialTheme.typography.bodyMedium
+            MarkdownText(
                 text,
-                style = MaterialTheme.typography.bodyMedium,
-                fontFamily = if (monospace) JetBrainsMono else null,
+                style = if (monospace) style.copy(fontFamily = JetBrainsMono) else style,
             )
         }
     }
@@ -322,7 +325,7 @@ private fun BottomBar(
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Box(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).heightIn(min = 52.dp),
+                Modifier.centered().padding(horizontal = 20.dp, vertical = 12.dp).heightIn(min = 52.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 if (answered) {
@@ -357,7 +360,7 @@ private fun BottomBar(
 @Composable
 private fun Results(score: Int, total: Int, onAgain: () -> Unit, onDone: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
+        Modifier.fillMaxSize().centered().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
