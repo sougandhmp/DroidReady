@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="window_background">#FFF5F6F1</color>
+    <color name="splash_background">#FF14201A</color>
+    <color name="widget_ground">#FFF5F6F1</color>
+    <color name="widget_text">#FF14201A</color>
+    <color name="widget_secondary">#FF55625A</color>
+    <color name="widget_accent">#FF1A6841</color>
+    <color name="widget_pill">#FFE3F1E8</color>
+</resources>

@@ -1,0 +1,124 @@
+package com.smp.droidready.presentation.reader
+
+import com.smp.droidready.core.di.DefaultDispatcher
+import javax.inject.Inject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import com.smp.droidready.core.markdown.Block
+import com.smp.droidready.core.markdown.MarkdownParser
+import com.smp.droidready.domain.model.TextSize
+import com.smp.droidready.domain.model.Topic
+import com.smp.droidready.domain.usecase.ObserveContentUseCase
+import com.smp.droidready.domain.usecase.ObserveProgressUseCase
+import com.smp.droidready.domain.usecase.ObserveSettingsUseCase
+import com.smp.droidready.domain.usecase.ObserveSyncStatusUseCase
+import com.smp.droidready.domain.usecase.OpenTopicUseCase
+import com.smp.droidready.domain.usecase.SetChecklistItemUseCase
+import com.smp.droidready.domain.usecase.SetTopicDoneUseCase
+import com.smp.droidready.domain.usecase.SyncContentUseCase
+import com.smp.droidready.domain.usecase.UpdateTextSizeUseCase
+import com.smp.droidready.presentation.ContentStatus
+import com.smp.droidready.presentation.mvi.MviViewModel
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+data class ReaderState(
+    val status: ContentStatus = ContentStatus(),
+    val topic: Topic? = null,
+    val blocks: List<Block> = emptyList(),
+    val nextTopic: Topic? = null,
+    val done: Boolean = false,
+    val checkedItems: Set<String> = emptySet(),
+    val textSize: TextSize = TextSize.Default,
+    /** The block to open at, for a search result. */
+    val startAt: Int = 0,
+) {
+    fun isChecked(text: String) =
+        SetChecklistItemUseCase.key(topic?.id.orEmpty(), text) in checkedItems
+}
+
+sealed interface ReaderIntent {
+    data class ItemChecked(val text: String, val checked: Boolean) : ReaderIntent
+    data class DoneChanged(val done: Boolean) : ReaderIntent
+    data class TextSizeChanged(val size: TextSize) : ReaderIntent
+    data object NextClicked : ReaderIntent
+    data object BackClicked : ReaderIntent
+    data object Retry : ReaderIntent
+}
+
+sealed interface ReaderEffect {
+    data class OpenNotes(val topicId: String) : ReaderEffect
+    data object Close : ReaderEffect
+}
+
+@HiltViewModel
+class ReaderViewModel @Inject constructor(
+    savedState: SavedStateHandle,
+    observeContent: ObserveContentUseCase,
+    observeProgress: ObserveProgressUseCase,
+    observeSettings: ObserveSettingsUseCase,
+    observeSyncStatus: ObserveSyncStatusUseCase,
+    private val setChecklistItem: SetChecklistItemUseCase,
+    private val setTopicDone: SetTopicDoneUseCase,
+    private val updateTextSize: UpdateTextSizeUseCase,
+    private val openTopic: OpenTopicUseCase,
+    private val syncContent: SyncContentUseCase,
+    @param:DefaultDispatcher private val dispatcher: CoroutineDispatcher,
+) : MviViewModel<ReaderState, ReaderIntent, ReaderEffect>(
+    ReaderState(startAt = savedState["block"] ?: 0)
+) {
+    private val topicId: String = savedState.get<String>("topicId").orEmpty()
+
+    init {
+        viewModelScope.launch {
+            var parsed: Pair<String, List<Block>>? = null
+            combine(observeContent(), observeProgress(), observeSettings(), ::Triple)
+                .collect { (content, progress, settings) ->
+                    val topic = content.topic(topicId)
+                    // Parsed again only when the notes change, not on every checkbox tap.
+                    val notes = topic?.notes.orEmpty()
+                    val blocks = parsed?.takeIf { it.first == notes }?.second
+                        ?: withContext(dispatcher) { MarkdownParser.parseNotes(notes) }
+                    parsed = notes to blocks
+                    reduce {
+                        copy(
+                            status = status.copy(loaded = true),
+                            topic = topic,
+                            blocks = blocks,
+                            nextTopic = topic?.let { content.topics.getOrNull(content.topics.indexOf(it) + 1) },
+                            done = topicId in progress.doneTopics,
+                            checkedItems = progress.checkedItems,
+                            textSize = settings.textSize,
+                        )
+                    }
+                }
+        }
+        viewModelScope.launch {
+            observeSyncStatus().collect { reduce { copy(status = status.with(it)) } }
+        }
+    }
+
+    override fun onIntent(intent: ReaderIntent) {
+        when (intent) {
+            is ReaderIntent.ItemChecked -> viewModelScope.launch {
+                setChecklistItem(topicId, intent.text, intent.checked)
+            }
+            is ReaderIntent.DoneChanged -> viewModelScope.launch {
+                setTopicDone(topicId, intent.done)
+            }
+            is ReaderIntent.TextSizeChanged -> viewModelScope.launch { updateTextSize(intent.size) }
+            ReaderIntent.NextClicked -> {
+                val next = current.nextTopic ?: return
+                viewModelScope.launch {
+                    openTopic(next.id)
+                    send(ReaderEffect.OpenNotes(next.id))
+                }
+            }
+            ReaderIntent.BackClicked -> send(ReaderEffect.Close)
+            ReaderIntent.Retry -> viewModelScope.launch { syncContent(requested = true) }
+        }
+    }
+}

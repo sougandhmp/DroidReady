@@ -1,0 +1,267 @@
+<resources>
+    <string name="app_name">DroidReady</string>
+
+    <string name="home">Home</string>
+    <string name="practice">Practice</string>
+    <string name="saved">Saved</string>
+    <string name="back">Back</string>
+    <string name="done">Done</string>
+    <string name="retry">Try again</string>
+
+    <string name="welcome_title">Walk into your Android interview ready.</string>
+    <string name="welcome_body">Real interview questions on Kotlin, Compose, coroutines and architecture. Short answers, study notes with code, and it works offline once downloaded.</string>
+    <string name="get_started">Get started</string>
+    <string name="used_before">I\'ve used DroidReady before</string>
+    <string name="sample_topic">Coroutines</string>
+    <string name="sample_question">StateFlow vs SharedFlow — when do you use each?</string>
+
+    <string name="downloading">Downloading study content…</string>
+    <string name="no_content">No content yet.</string>
+    <string name="showing_saved">Showing saved content. %1$s</string>
+
+    <string name="error_no_connection">No internet connection.</string>
+    <string name="error_unreachable">Could not reach the server.</string>
+    <string name="error_server">The server had a problem. Try again later.</string>
+    <string name="error_mismatch">A content update is still being published. Try again in a few minutes.</string>
+    <string name="error_invalid">The downloaded content is not valid.</string>
+    <string name="error_app_too_old">This content needs a newer version of the app.</string>
+    <string name="error_storage">Could not save the content on this phone.</string>
+
+    <string name="good_morning">Good morning</string>
+    <string name="good_afternoon">Good afternoon</string>
+    <string name="good_evening">Good evening</string>
+    <string name="home_title">Ready for your next interview?</string>
+    <string name="continue_label">Continue where you left off</string>
+    <string name="start_here">Start here</string>
+    <string name="resume">Resume →</string>
+    <string name="start">Start →</string>
+    <string name="daily_five">Daily 5</string>
+    <string name="daily_five_detail">Five mixed questions · about 4 min</string>
+    <string name="topics">Topics</string>
+    <string name="see_all">See all</string>
+    <string name="learned_of">%1$d / %2$d learned</string>
+    <string name="study_notes">Study notes</string>
+    <string name="notes_read">Notes read</string>
+    <plurals name="days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+
+    <string name="practice_topic">Practice this topic</string>
+    <string name="read_notes">Read study notes</string>
+    <string name="read_notes_detail">Concepts and code examples</string>
+    <string name="easy">Easy</string>
+    <string name="medium">Medium</string>
+    <string name="hard">Hard</string>
+    <string name="no_questions">This topic has no interview questions. Read the study notes.</string>
+    <string name="learned">Learned</string>
+
+    <string name="add_bookmark">Bookmark</string>
+    <string name="remove_bookmark">Remove bookmark</string>
+    <string name="say_aloud">Say your answer out loud first, like you would in the interview.</string>
+    <string name="show_answer">Show answer</string>
+    <string name="answer">Answer</string>
+    <string name="still_learning">Still learning</string>
+    <string name="i_know_this">I know this</string>
+
+    <string name="close_practice">Close practice</string>
+    <string name="question_position">Question %1$d of %2$d</string>
+    <string name="daily_label">Daily 5 · %1$s</string>
+    <string name="pick_answer">Pick an answer</string>
+    <string name="next_question">Next question</string>
+    <string name="see_results">See results</string>
+    <string name="feedback_correct">Correct. %1$s</string>
+    <string name="feedback_wrong">Not quite. %1$s</string>
+    <string name="quiz_result">Quiz finished. Your score is saved to your progress.</string>
+    <string name="practice_again">Practice again</string>
+    <string name="no_quiz">No quiz questions are available.</string>
+
+    <string name="search_hint">Search all questions</string>
+    <string name="in_notes">In study notes</string>
+    <plurals name="questions_found">
+        <item quantity="one">%d question found</item>
+        <item quantity="other">%d questions found</item>
+    </plurals>
+
+    <string name="your_progress">Your progress</string>
+    <string name="day_streak">Day streak</string>
+    <string name="quiz_score">Quiz score</string>
+    <string name="this_week">This week</string>
+    <string name="week_description">Questions studied this week: %1$s</string>
+    <string name="tab_bookmarked">Bookmarked (%1$d)</string>
+    <string name="tab_learning">Still learning (%1$d)</string>
+    <string-array name="week_days">
+        <item>M</item><item>T</item><item>W</item><item>T</item><item>F</item><item>S</item><item>S</item>
+    </string-array>
+    <string-array name="week_day_names">
+        <item>Monday</item><item>Tuesday</item><item>Wednesday</item><item>Thursday</item><item>Friday</item><item>Saturday</item><item>Sunday</item>
+    </string-array>
+
+    <string name="profile">Profile</string>
+    <string name="your_name">Name</string>
+    <string name="greeting_name">%1$s, %2$s</string>
+    <string name="text_size">Text size</string>
+    <string name="size_small">Small</string>
+    <string name="size_default">Default</string>
+    <string name="size_large">Large</string>
+    <string name="size_extra_large">Extra large</string>
+    <string name="size_selected">Selected</string>
+    <string name="check_updates">Check for updates</string>
+
+    <string name="mark_done">Mark topic as done</string>
+    <string name="mark_not_done">Mark as not done</string>
+    <string name="next_topic">Next: %1$s</string>
+
+    <string name="clear_search">Clear search</string>
+    <string name="count_of">%1$d / %2$d</string>
+
+    <string name="edit">Edit</string>
+    <string name="edit_profile">Edit profile</string>
+    <string name="add_name">Add your name</string>
+    <string name="add_role">Add the role you are preparing for</string>
+    <string name="preparing_for">Preparing for: %1$s</string>
+    <string name="target_role">Target role</string>
+    <string name="target_role_example">Mid-level Android developer</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="set_interview_date">Set your interview date</string>
+    <string name="interview_today">Interview today</string>
+    <string name="interview_passed">Your interview date has passed</string>
+    <string name="set_new_date">Tap to set a new date</string>
+    <plurals name="interview_in_days">
+        <item quantity="one">Interview in %d day</item>
+        <item quantity="other">Interview in %d days</item>
+    </plurals>
+    <string name="weak_topic_focus">We\'ll focus your Daily 5 on weak topics</string>
+    <string name="interview_detail">%1$s · %2$s</string>
+    <string name="remove_date">Remove date</string>
+
+    <string name="settings">Settings</string>
+    <string name="daily_reminder">Daily reminder</string>
+    <string name="daily_reminder_hint">Every day around 7:30 pm</string>
+    <string name="reminder_blocked">Notifications are off. Tap to allow them.</string>
+    <string name="dark_theme">Dark theme</string>
+    <string name="dark_theme_hint">Easier on the eyes at night</string>
+    <string name="dark_theme_following">Following your phone until you change it</string>
+    <string name="wifi_only">Update on Wi-Fi only</string>
+    <string name="wifi_only_hint">New questions download on Wi-Fi</string>
+
+    <string name="up_to_date">Questions up to date</string>
+    <string name="checking_updates">Checking for updates…</string>
+    <string name="update_failed">Couldn\'t check for updates</string>
+    <string name="not_synced">Questions not synced yet</string>
+    <string name="synced_today">Synced today</string>
+    <string name="synced_yesterday">Synced yesterday</string>
+    <string name="synced_on">Synced %1$s</string>
+    <string name="send_feedback">Send feedback</string>
+    <string name="no_browser">No app on this phone can open the feedback page.</string>
+    <string name="about_privacy">About &amp; privacy</string>
+    <string name="about_versions">App version %1$s · Content version %2$s</string>
+    <string name="privacy_storage">Your name, target role, interview date, settings and progress are stored on this phone. DroidReady has no account, ads or analytics, and doesn\'t upload them to its own servers.</string>
+    <string name="privacy_network">The app connects to the internet to download study content from GitHub Pages. As with any website, the servers that deliver it can see your IP address.</string>
+    <string name="privacy_backup">If Android backup is turned on, your phone may back up this app\'s data to your Google account.</string>
+    <string name="privacy_feedback">Send feedback opens a GitHub page in your browser. Posting there needs a GitHub account, and what you post is public.</string>
+    <string name="about_fonts">Fonts: Inter, Space Grotesk and JetBrains Mono, used under the SIL Open Font License.</string>
+
+    <string name="reminder_channel">Daily reminder</string>
+    <string name="reminder_title">Time for your Daily 5</string>
+    <string name="reminder_text">Five questions to keep your interview prep going.</string>
+
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="wrap">Wrap</string>
+    <string name="wrap_on">Wrap ✓</string>
+    <string name="copy_code">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="all_tracks">All tracks</string>
+    <string name="filter_by_track">Filter by track</string>
+
+    <string name="no_matching">No questions match these filters.</string>
+    <string name="all_levels">All levels</string>
+    <string name="why_they_ask">Why they ask this</string>
+    <string name="common_mistake">Common mistake</string>
+    <string name="last_reviewed">Last reviewed %1$s</string>
+    <string name="report_problem">Report a problem</string>
+    <string name="swipe_hint">Swipe right if you know it, left to review later</string>
+    <string name="kind_output">Predict the output</string>
+    <string name="kind_bug">Find the bug</string>
+
+    <string name="browse_topics">Browse topics</string>
+    <string name="empty_saved_title">No bookmarks yet</string>
+    <string name="empty_saved_body">Tap the bookmark on any question to keep it here for a last look before your interview.</string>
+    <string name="empty_learning_title">Nothing to review</string>
+    <string name="empty_learning_body">Questions you mark “Still learning” collect here, so you can come back to them.</string>
+    <string name="empty_week">Rate a question or answer a quiz to start your week.</string>
+
+    <string name="widget_title">Question of the day</string>
+    <string name="widget_description">A new interview question every day</string>
+    <string name="widget_empty">Open DroidReady to download the questions.</string>
+
+    <string name="position_in_topic">%1$d of %2$d · %3$s</string>
+    <string name="details_after_answer">Why they ask it, a common mistake and a follow-up open up after the answer.</string>
+    <string name="go_deeper">Go deeper</string>
+    <string name="expand_all">Expand all</string>
+    <string name="collapse_all">Collapse all</string>
+    <string name="expanded">Expanded</string>
+    <string name="collapsed">Collapsed</string>
+    <string name="likely_follow_up">Likely follow-up</string>
+    <string name="about_question">About this question</string>
+    <string name="peek_why">What the interviewer is checking</string>
+    <string name="peek_mistake">A slip to avoid</string>
+    <string name="peek_follow_up">Try it yourself first</string>
+    <string name="peek_about">Tracks and question ID</string>
+    <string name="follow_up_hint">Think it through, then say your answer out loud.</string>
+    <string name="about_tracks">Tracks: %1$s</string>
+    <string name="question_id">Question ID: %1$s</string>
+    <string name="marked_known">Marked as known</string>
+    <string name="marked_learning">Added to Still learning</string>
+    <string name="undo">Undo</string>
+    <string name="swipe_known">I know this →</string>
+    <string name="swipe_learning">← Still learning</string>
+
+    <string name="report_details">Details (optional)</string>
+    <string name="continue_on_github">Continue on GitHub</string>
+    <string name="report_notice">Opens a pre-filled issue with the question ID and what you write here. You’ll need a GitHub account, and issues are public.</string>
+    <string name="reason_wrong">The answer is wrong</string>
+    <string name="reason_outdated">It’s outdated</string>
+    <string name="reason_unclear">It’s unclear or has a typo</string>
+    <string name="reason_code">The code doesn’t compile</string>
+
+    <string name="tap_the_line">Tap the line that causes it.</string>
+    <string name="tap_line_first">Tap a line first</string>
+    <string name="check_answer">Check my answer</string>
+    <string name="line_correct">Correct: line %1$d. %2$s</string>
+    <string name="line_wrong">Not quite. The bug is on line %1$d. %2$s</string>
+    <string name="line_description">Line %1$d: %2$s</string>
+    <string name="bug_line_description">Line %1$d, the bug: %2$s</string>
+
+    <string name="show_all_details">Show all details</string>
+    <string name="show_all_details_hint">Open why, mistakes and follow-ups with each answer</string>
+    <string name="size_largest">Largest</string>
+    <string name="text_size_hint">Also follows your phone’s font size setting.</string>
+    <string name="welcome_to_app">Welcome to DroidReady</string>
+    <string name="lets_get_ready">Let’s get you ready.</string>
+    <plurals name="start_topic">
+        <item quantity="one">%1$s: %2$d question to start with</item>
+        <item quantity="other">%1$s: %2$d questions to start with</item>
+    </plurals>
+    <string name="start_first_question">Start first question</string>
+    <string name="make_it_yours">Make it yours</string>
+    <string name="setup_date">Add your interview date</string>
+    <string name="setup_date_detail">Your Daily 5 will focus on weak topics until then</string>
+    <string name="setup_level">Pick your level</string>
+    <string name="setup_level_detail">Junior, mid-level or senior</string>
+    <string name="setup_reminder">Turn on a daily reminder</string>
+    <string name="setup_reminder_detail">Five minutes a day builds a streak</string>
+    <string name="step_done">Done</string>
+    <string name="step_to_do">Not done yet</string>
+    <string name="progress_appears">Your streak and progress show on Home once you start.</string>
+    <string name="bookmarked">Bookmarked</string>
+
+    <string name="widget_tap">Tap to answer →</string>
+    <string name="widget_streak_title">Study streak</string>
+    <string name="widget_streak_description">Your streak, with a shortcut to Daily 5</string>
+    <string name="widget_no_streak">Start a streak</string>
+    <string name="widget_daily">Open Daily 5</string>
+</resources>
