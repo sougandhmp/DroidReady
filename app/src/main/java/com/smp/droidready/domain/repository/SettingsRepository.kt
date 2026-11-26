@@ -1,5 +1,6 @@
 package com.smp.droidready.domain.repository
 
+import com.smp.droidready.domain.model.SpeechSettings
 import com.smp.droidready.domain.model.Settings
 import com.smp.droidready.domain.model.TextSize
 import com.smp.droidready.domain.model.ThemeMode
@@ -23,6 +24,8 @@ interface SettingsRepository {
     suspend fun setTextSize(size: TextSize)
 
     suspend fun setShowAllDetails(enabled: Boolean)
+
+    suspend fun setSpeech(speech: SpeechSettings)
 
     suspend fun setOnboarded()
 }

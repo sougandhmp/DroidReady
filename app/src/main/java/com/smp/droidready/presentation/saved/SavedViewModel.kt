@@ -1,5 +1,6 @@
 package com.smp.droidready.presentation.saved
 
+import com.smp.droidready.domain.usecase.SetBookmarkUseCase
 import javax.inject.Inject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -38,6 +39,7 @@ data class SavedState(
 sealed interface SavedIntent {
     data class TabSelected(val learning: Boolean) : SavedIntent
     data class QuestionClicked(val id: String) : SavedIntent
+    data class BookmarkChanged(val id: String, val bookmarked: Boolean) : SavedIntent
     data object BrowseTopics : SavedIntent
 }
 
@@ -52,6 +54,7 @@ class SavedViewModel @Inject constructor(
     observeContent: ObserveContentUseCase,
     observeProgress: ObserveProgressUseCase,
     today: Today,
+    private val setBookmark: SetBookmarkUseCase,
 ) : MviViewModel<SavedState, SavedIntent, SavedEffect>(
     SavedState(showLearning = savedState[LEARNING_TAB] ?: false)
 ) {
@@ -85,6 +88,9 @@ class SavedViewModel @Inject constructor(
                 reduce { copy(showLearning = intent.learning) }
             }
             is SavedIntent.QuestionClicked -> send(SavedEffect.OpenQuestion(intent.id))
+            is SavedIntent.BookmarkChanged -> viewModelScope.launch {
+                setBookmark(intent.id, intent.bookmarked)
+            }
             SavedIntent.BrowseTopics -> send(SavedEffect.OpenTopics)
         }
     }

@@ -153,6 +153,8 @@ fun TopicScreen(
                     onClick = { onIntent(TopicIntent.QuestionClicked(question.id)) },
                     learned = question.id in state.mastered,
                     chosen = question.id == chosenQuestion,
+                    bookmarked = question.id in state.bookmarks,
+                    onBookmarkChange = { onIntent(TopicIntent.BookmarkChanged(question.id, it)) },
                 )
             }
         }

@@ -29,20 +29,26 @@ fun <T> ChipRow(
 ) {
     LazyRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(options) { option ->
-            FilterChip(
-                selected = selected == option,
-                onClick = { onSelect(option) },
-                label = { Text(label(option)) },
-                modifier = Modifier.heightIn(min = 48.dp),
-                shape = CircleShape,
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    selectedContainerColor = MaterialTheme.colorScheme.onSurface,
-                    selectedLabelColor = MaterialTheme.colorScheme.surface,
-                ),
-            )
+            ChoiceChip(label(option), selected == option) { onSelect(option) }
         }
     }
+}
+
+/** One chip of a single choice. */
+@Composable
+fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        modifier = Modifier.heightIn(min = 48.dp),
+        shape = CircleShape,
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            selectedContainerColor = MaterialTheme.colorScheme.onSurface,
+            selectedLabelColor = MaterialTheme.colorScheme.surface,
+        ),
+    )
 }
 
 @Composable

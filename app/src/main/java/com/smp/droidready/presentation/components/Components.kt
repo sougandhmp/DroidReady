@@ -210,6 +210,8 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
 fun QuestionCard(
     question: Question,
     onClick: () -> Unit,
+    bookmarked: Boolean,
+    onBookmarkChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     overline: String? = null,
     learned: Boolean = false,
@@ -224,16 +226,21 @@ fun QuestionCard(
         } else {
             BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         },
+        // The bookmark button has its own space around its icon.
+        padding = PaddingValues(start = 16.dp, top = 10.dp, end = 4.dp, bottom = 10.dp),
     ) {
-        if (overline != null) {
-            Text(
-                overline,
-                color = DroidTheme.colors.onGoodContainer,
-                style = MaterialTheme.typography.labelMedium,
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f).padding(vertical = 4.dp), Arrangement.spacedBy(8.dp)) {
+                if (overline != null) {
+                    Text(
+                        overline,
+                        color = DroidTheme.colors.onGoodContainer,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
                 MarkdownText(question.text, style = MaterialTheme.typography.titleSmall)
                 // Lists that mix topics stay compact, as in the design.
                 if (overline == null) question.level?.let { LevelPill(it) }
@@ -251,6 +258,13 @@ fun QuestionCard(
                     )
                 }
             }
+            IconAction(
+                if (bookmarked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark,
+                stringResource(
+                    if (bookmarked) R.string.remove_bookmark else R.string.add_bookmark
+                ),
+                onClick = { onBookmarkChange(!bookmarked) },
+            )
         }
     }
 }

@@ -1,5 +1,17 @@
 package com.smp.droidready.presentation.reader
 
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.compose.LifecycleStartEffect
+import com.smp.droidready.presentation.theme.DroidTheme
 import com.smp.droidready.presentation.components.SideMargins
 import com.smp.droidready.presentation.components.ReadingWidth
 import com.smp.droidready.presentation.components.centered
@@ -32,7 +44,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -59,6 +71,8 @@ fun ReaderScreen(state: ReaderState, onIntent: (ReaderIntent) -> Unit) {
     val items = remember(state.blocks) { buildReaderItems(state.blocks) }
     val targetIndex = remember(state.startAt, items) { findTargetIndex(items, state.startAt) }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = targetIndex)
+    ReadAloudEffects(state, listState, onIntent)
+    val readingTint = DroidTheme.colors.goodContainer
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.centered().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconAction(R.drawable.ic_back, stringResource(R.string.back), {
@@ -71,6 +85,13 @@ fun ReaderScreen(state: ReaderState, onIntent: (ReaderIntent) -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            IconAction(
+                if (state.reading) R.drawable.ic_stop else R.drawable.ic_read_aloud,
+                stringResource(if (state.reading) R.string.stop_reading else R.string.read_aloud),
+                onClick = {
+                    onIntent(ReaderIntent.ReadAloudClicked(listState.firstVisibleItemIndex))
+                },
+            )
             TextSizeMenu(state.textSize) { onIntent(ReaderIntent.TextSizeChanged(it)) }
         }
         TextScale(state.textSize) { SideMargins(ReadingWidth) { side -> LazyColumn(
@@ -80,7 +101,23 @@ fun ReaderScreen(state: ReaderState, onIntent: (ReaderIntent) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // Keys keep each card's open or closed state with its own card.
-            items(items, key = { it.rawIndices.first }) { item ->
+            itemsIndexed(items, key = { _, item -> item.rawIndices.first }) { index, item ->
+                // Marks what is being read. The tint reaches a little past the text.
+                Box(
+                    if (index == state.readingItem) {
+                        Modifier.drawBehind {
+                            val extra = 8.dp.toPx()
+                            drawRoundRect(
+                                readingTint,
+                                topLeft = Offset(-extra, -extra / 2),
+                                size = Size(size.width + extra * 2, size.height + extra),
+                                cornerRadius = CornerRadius(extra),
+                            )
+                        }
+                    } else {
+                        Modifier
+                    }
+                ) {
                 when (item) {
                     is ReaderItem.Markdown -> MarkdownBlock(
                         block = item.block,
@@ -105,6 +142,7 @@ fun ReaderScreen(state: ReaderState, onIntent: (ReaderIntent) -> Unit) {
                         )
                     }
                 }
+                }
             }
             item {
                 Column(
@@ -127,6 +165,32 @@ fun ReaderScreen(state: ReaderState, onIntent: (ReaderIntent) -> Unit) {
             }
         }
     } } }
+}
+
+/** What reading aloud asks of the screen: follow the voice, stay on, and stop on leaving. */
+@Composable
+private fun ReadAloudEffects(
+    state: ReaderState,
+    listState: LazyListState,
+    onIntent: (ReaderIntent) -> Unit,
+) {
+    LaunchedEffect(state.readingItem) {
+        state.readingItem?.let { listState.animateScrollToItem(it) }
+    }
+    // The screen turning off would stop the reading part of the way through.
+    val view = LocalView.current
+    DisposableEffect(view, state.reading) {
+        if (state.reading) view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+    val activity = LocalActivity.current
+    val send by rememberUpdatedState(onIntent)
+    LifecycleStartEffect(Unit) {
+        onStopOrDispose {
+            // Turning the device recreates the screen, and reading carries on through that.
+            if (activity?.isChangingConfigurations != true) send(ReaderIntent.StopReading)
+        }
+    }
 }
 
 @Composable

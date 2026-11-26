@@ -1,5 +1,9 @@
 package com.smp.droidready.data.preferences
 
+import com.smp.droidready.domain.model.SpeechSettings
+import com.smp.droidready.domain.model.SpeechSpeed
+import com.smp.droidready.domain.model.SpeechPitch
+import com.smp.droidready.domain.model.SpeechAccent
 import javax.inject.Inject
 import javax.inject.Singleton
 import com.smp.droidready.domain.model.Question
@@ -68,6 +72,15 @@ class PreferencesStore @Inject constructor(
             dailyReminder = prefs[DAILY_REMINDER] ?: false,
             wifiOnly = prefs[WIFI_ONLY] ?: false,
             showAllDetails = prefs[SHOW_ALL_DETAILS] ?: false,
+            speech = SpeechSettings(
+                speed = SpeechSpeed.entries.firstOrNull { it.name == prefs[SPEECH_SPEED] }
+                    ?: SpeechSpeed.PhoneDefault,
+                pitch = SpeechPitch.entries.firstOrNull { it.name == prefs[SPEECH_PITCH] }
+                    ?: SpeechPitch.PhoneDefault,
+                accent = SpeechAccent.entries.firstOrNull { it.name == prefs[SPEECH_ACCENT] }
+                    ?: SpeechAccent.American,
+                announceCode = prefs[SPEECH_ANNOUNCE_CODE] ?: true,
+            ),
         )
     }.distinctUntilChanged()
 
@@ -116,6 +129,13 @@ class PreferencesStore @Inject constructor(
     suspend fun setThemeMode(mode: ThemeMode) = edit { it[THEME] = mode.name }
 
     suspend fun setTextSize(size: TextSize) = edit { it[TEXT_SIZE] = size.name }
+
+    suspend fun setSpeech(speech: SpeechSettings) = edit {
+        it[SPEECH_SPEED] = speech.speed.name
+        it[SPEECH_PITCH] = speech.pitch.name
+        it[SPEECH_ACCENT] = speech.accent.name
+        it[SPEECH_ANNOUNCE_CODE] = speech.announceCode
+    }
 
     suspend fun setOnboarded() = edit { it[ONBOARDED] = true }
 
@@ -188,6 +208,10 @@ class PreferencesStore @Inject constructor(
         val THEME = stringPreferencesKey("theme")
         val TEXT_SIZE = stringPreferencesKey("text_size")
         val ONBOARDED = booleanPreferencesKey("onboarded")
+        val SPEECH_SPEED = stringPreferencesKey("speech_speed")
+        val SPEECH_PITCH = stringPreferencesKey("speech_pitch")
+        val SPEECH_ACCENT = stringPreferencesKey("speech_accent")
+        val SPEECH_ANNOUNCE_CODE = booleanPreferencesKey("speech_announce_code")
         val LAST_TOPIC = stringPreferencesKey("last_topic")
         val LEGACY_LEARNED = stringSetPreferencesKey("learned")
         val LEGACY_LEARNING = stringSetPreferencesKey("learning")

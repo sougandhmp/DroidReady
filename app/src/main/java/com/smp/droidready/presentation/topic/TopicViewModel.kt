@@ -1,5 +1,6 @@
 package com.smp.droidready.presentation.topic
 
+import com.smp.droidready.domain.usecase.SetBookmarkUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -26,6 +27,7 @@ data class TopicState(
     val topic: TopicProgress? = null,
     val questions: List<Question> = emptyList(),
     val mastered: Set<String> = emptySet(),
+    val bookmarks: Set<String> = emptySet(),
     val hasQuiz: Boolean = false,
     val filter: Level? = null,
     val track: String? = null,
@@ -42,6 +44,7 @@ sealed interface TopicIntent {
     data class FilterChanged(val level: Level?) : TopicIntent
     data class TrackChanged(val track: String?) : TopicIntent
     data class QuestionClicked(val id: String) : TopicIntent
+    data class BookmarkChanged(val id: String, val bookmarked: Boolean) : TopicIntent
     data object PracticeClicked : TopicIntent
     data object NotesClicked : TopicIntent
     data object BackClicked : TopicIntent
@@ -63,6 +66,7 @@ class TopicViewModel @AssistedInject constructor(
     observeProgress: ObserveProgressUseCase,
     observeSyncStatus: ObserveSyncStatusUseCase,
     private val syncContent: SyncContentUseCase,
+    private val setBookmark: SetBookmarkUseCase,
 ) : MviViewModel<TopicState, TopicIntent, TopicEffect>(
     TopicState(
         filter = savedState.get<String>(FILTER)?.let(Level::of),
@@ -82,6 +86,7 @@ class TopicViewModel @AssistedInject constructor(
                             ?.let { TopicProgress.of(it, content, progress) },
                         questions = content.questionsFor(topicId),
                         mastered = progress.mastered,
+                        bookmarks = progress.bookmarks,
                         hasQuiz = content.quiz.any { it.topicId == topicId },
                     )
                 }
@@ -104,6 +109,9 @@ class TopicViewModel @AssistedInject constructor(
             }
             is TopicIntent.QuestionClicked ->
                 send(TopicEffect.OpenQuestion(intent.id, current.filter, current.track))
+            is TopicIntent.BookmarkChanged -> viewModelScope.launch {
+                setBookmark(intent.id, intent.bookmarked)
+            }
             TopicIntent.PracticeClicked -> send(TopicEffect.OpenQuiz(topicId, current.track))
             TopicIntent.NotesClicked -> send(TopicEffect.OpenNotes(topicId))
             TopicIntent.BackClicked -> send(TopicEffect.Close)

@@ -60,6 +60,12 @@ beside the chosen question. Questions opened from Home, search or a widget fill 
   GitHub issue with those and the question.
 - **First run:** until something is opened or studied, Home shows where to start and three
   optional setup steps, and an unused Saved tab shows only its empty state.
+- **Read aloud:** study notes can be read with the phone's text-to-speech, in English, from
+  the item in view. Code samples are only announced. It stops on leaving the notes or the
+  app; there is no background playback.
+  Profile sets its speed, pitch, English accent and whether code samples are announced,
+  with a sample to try them. These don't change Android's TalkBack screen reader.
+- **Bookmarks:** a button on each question and on each card in a question list.
 - **Code blocks:** `core/code/SyntaxHighlighter.kt`, with copy and wrap controls.
 - **Widgets:** `presentation/widget` has "Question of the day" and a study streak that opens
   Daily 5. Widget layouts may only use views that home screens support; `WidgetLayoutTest`

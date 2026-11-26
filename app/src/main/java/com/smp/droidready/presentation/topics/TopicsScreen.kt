@@ -97,6 +97,10 @@ fun TopicsScreen(state: TopicsState, onIntent: (TopicsIntent) -> Unit) {
                     it,
                     onClick = { onIntent(TopicsIntent.QuestionClicked(it.id)) },
                     overline = state.topicTitles[it.topicId].orEmpty(),
+                    bookmarked = it.id in state.bookmarks,
+                    onBookmarkChange = { marked ->
+                        onIntent(TopicsIntent.BookmarkChanged(it.id, marked))
+                    },
                 )
             }
             if (notes.isNotEmpty()) {

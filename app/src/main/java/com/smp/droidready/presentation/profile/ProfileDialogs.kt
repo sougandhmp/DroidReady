@@ -146,6 +146,7 @@ private fun AboutDialog(contentVersion: Int?, onDismiss: () -> Unit) {
                 listOf(
                     R.string.privacy_storage,
                     R.string.privacy_network,
+                    R.string.privacy_speech,
                     R.string.privacy_backup,
                     R.string.privacy_feedback,
                     R.string.about_fonts,

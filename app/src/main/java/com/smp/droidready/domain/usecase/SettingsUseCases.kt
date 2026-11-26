@@ -1,5 +1,6 @@
 package com.smp.droidready.domain.usecase
 
+import com.smp.droidready.domain.model.SpeechSettings
 import kotlinx.coroutines.flow.first
 import com.smp.droidready.domain.repository.BackgroundSync
 import com.smp.droidready.domain.repository.ReminderScheduler
@@ -65,6 +66,10 @@ class ApplySchedulesUseCase @Inject constructor(
 
 class SetShowAllDetailsUseCase @Inject constructor(private val repository: SettingsRepository) {
     suspend operator fun invoke(enabled: Boolean) = repository.setShowAllDetails(enabled)
+}
+
+class UpdateSpeechUseCase @Inject constructor(private val repository: SettingsRepository) {
+    suspend operator fun invoke(speech: SpeechSettings) = repository.setSpeech(speech)
 }
 
 class UpdateThemeUseCase @Inject constructor(private val repository: SettingsRepository) {

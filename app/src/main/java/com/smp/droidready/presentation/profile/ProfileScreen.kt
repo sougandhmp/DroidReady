@@ -134,6 +134,7 @@ fun ProfileScreen(state: ProfileState, darkTheme: Boolean, onIntent: (ProfileInt
             }
         }
         TextSizeSection(state.textSize) { onIntent(ProfileIntent.TextSizeChanged(it)) }
+        ReadAloudSection(state, onIntent)
         DroidCard(
             Modifier.fillMaxWidth(),
             shape = LargeCardShape,
@@ -300,7 +301,7 @@ private fun openNotificationSettings(context: Context) {
 }
 
 @Composable
-private fun SwitchRow(label: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

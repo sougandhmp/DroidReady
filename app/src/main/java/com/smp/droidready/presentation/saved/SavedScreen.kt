@@ -119,6 +119,11 @@ fun SavedScreen(
                 onClick = { onIntent(SavedIntent.QuestionClicked(it.id)) },
                 overline = state.topicTitles[it.topicId].orEmpty(),
                 chosen = it.id == chosenQuestion,
+                // The Still learning list holds questions that may not be bookmarked.
+                bookmarked = state.bookmarked.any { saved -> saved.id == it.id },
+                onBookmarkChange = { marked ->
+                    onIntent(SavedIntent.BookmarkChanged(it.id, marked))
+                },
             )
         }
     }

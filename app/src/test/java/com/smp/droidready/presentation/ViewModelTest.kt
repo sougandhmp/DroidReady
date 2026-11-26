@@ -1,5 +1,11 @@
 package com.smp.droidready.presentation
 
+import com.smp.droidready.domain.usecase.UpdateSpeechUseCase
+import com.smp.droidready.FakeNarrator
+import com.smp.droidready.presentation.topic.TopicViewModel
+import com.smp.droidready.presentation.topic.TopicIntent
+import com.smp.droidready.presentation.saved.SavedIntent
+import com.smp.droidready.presentation.navigation.TopicKey
 import com.smp.droidready.presentation.navigation.QuestionKey
 import com.smp.droidready.presentation.navigation.QuizKey
 import com.smp.droidready.sampleContent
@@ -193,10 +199,38 @@ class ViewModelTest {
     fun savedIsEmptyOnlyBeforeAnythingIsSavedOrStudied() = runTest {
         fun saved() = SavedViewModel(
             SavedStateHandle(), ObserveContentUseCase(content), ObserveProgressUseCase(study), today,
+            SetBookmarkUseCase(study),
         )
         assertTrue(saved().state.value.nothingYet)
         study.setBookmarked("k1", true)
         assertFalse(saved().state.value.nothingYet)
+    }
+
+    @Test
+    fun questionsCanBeBookmarkedFromTheLists() {
+        val saved = SavedViewModel(
+            SavedStateHandle(), ObserveContentUseCase(content), ObserveProgressUseCase(study), today,
+            SetBookmarkUseCase(study),
+        )
+        val topics = TopicsViewModel(
+            SavedStateHandle(), ObserveContentUseCase(content), ObserveProgressUseCase(study),
+            ObserveSyncStatusUseCase(content), SearchContentUseCase(), OpenTopicUseCase(study),
+            syncUseCase(), SetBookmarkUseCase(study), main.dispatcher,
+        )
+        val topic = TopicViewModel(
+            TopicKey("kotlin"), SavedStateHandle(), ObserveContentUseCase(content),
+            ObserveProgressUseCase(study), ObserveSyncStatusUseCase(content), syncUseCase(),
+            SetBookmarkUseCase(study),
+        )
+
+        topic.onIntent(TopicIntent.BookmarkChanged("k2", true))
+        assertEquals(setOf("k2"), topic.state.value.bookmarks)
+        assertEquals(setOf("k2"), topics.state.value.bookmarks)
+        assertEquals(listOf("k2"), saved.state.value.bookmarked.map { it.id })
+
+        topics.onIntent(TopicsIntent.BookmarkChanged("k1", true))
+        saved.onIntent(SavedIntent.BookmarkChanged("k2", false))
+        assertEquals(setOf("k1"), topic.state.value.bookmarks)
     }
 
     @Test
@@ -338,7 +372,8 @@ class ViewModelTest {
         SaveProfileUseCase(settings), SetInterviewDayUseCase(settings),
         SetDailyReminderUseCase(settings, device), UpdateThemeUseCase(settings),
         SetWifiOnlyUseCase(settings, device), SetShowAllDetailsUseCase(settings),
-        UpdateTextSizeUseCase(settings), syncUseCase(), today,
+        UpdateTextSizeUseCase(settings), syncUseCase(), UpdateSpeechUseCase(settings),
+        FakeNarrator(), today,
     )
 
     @Test
@@ -400,7 +435,7 @@ class ViewModelTest {
         val viewModel = TopicsViewModel(
             SavedStateHandle(), ObserveContentUseCase(content), ObserveProgressUseCase(study),
             ObserveSyncStatusUseCase(content), SearchContentUseCase(), OpenTopicUseCase(study),
-            syncUseCase(), main.dispatcher,
+            syncUseCase(), SetBookmarkUseCase(study), main.dispatcher,
         )
         assertEquals(listOf("kotlin", "notes"), viewModel.state.value.topics.map { it.id })
         assertFalse(viewModel.state.value.searching)
@@ -425,7 +460,7 @@ class ViewModelTest {
         val topics = TopicsViewModel(
             SavedStateHandle(), ObserveContentUseCase(content), ObserveProgressUseCase(study),
             ObserveSyncStatusUseCase(content), SearchContentUseCase(), OpenTopicUseCase(study),
-            syncUseCase(), main.dispatcher,
+            syncUseCase(), SetBookmarkUseCase(study), main.dispatcher,
         )
         assertEquals(listOf("junior", "senior"), topics.state.value.tracks)
         topics.onIntent(TopicsIntent.TrackSelected("senior"))

@@ -1,5 +1,6 @@
 package com.smp.droidready.data.repository
 
+import com.smp.droidready.domain.model.SpeechSettings
 import javax.inject.Inject
 import javax.inject.Singleton
 import com.smp.droidready.data.preferences.PreferencesStore
@@ -28,6 +29,8 @@ class SettingsRepositoryImpl @Inject constructor(private val preferences: Prefer
     override suspend fun setTextSize(size: TextSize) = preferences.setTextSize(size)
 
     override suspend fun setShowAllDetails(enabled: Boolean) = preferences.setShowAllDetails(enabled)
+
+    override suspend fun setSpeech(speech: SpeechSettings) = preferences.setSpeech(speech)
 
     override suspend fun setOnboarded() = preferences.setOnboarded()
 }

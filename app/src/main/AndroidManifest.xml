@@ -7,6 +7,13 @@
     <!-- Asked for only when the user turns on the daily reminder. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Lets Android 11 and later find the speech engine that reads notes aloud. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".DroidReadyApp"
         android:allowBackup="true"

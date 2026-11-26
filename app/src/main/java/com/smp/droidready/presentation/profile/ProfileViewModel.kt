@@ -1,5 +1,10 @@
 package com.smp.droidready.presentation.profile
 
+import com.smp.droidready.domain.model.SpeechSettings
+import com.smp.droidready.domain.usecase.UpdateSpeechUseCase
+import com.smp.droidready.domain.repository.Narrator
+import com.smp.droidready.domain.repository.Narration
+import com.smp.droidready.domain.repository.Passage
 import com.smp.droidready.domain.usecase.UpdateTextSizeUseCase
 import com.smp.droidready.domain.usecase.SetShowAllDetailsUseCase
 import com.smp.droidready.domain.model.TextSize
@@ -37,6 +42,8 @@ data class ProfileState(
     val wifiOnly: Boolean = false,
     val showAllDetails: Boolean = false,
     val textSize: TextSize = TextSize.Default,
+    val speech: SpeechSettings = SpeechSettings(),
+    val samplePlaying: Boolean = false,
     /** The day content was last confirmed current, or null if never. */
     val lastSyncedDay: Long? = null,
     val contentVersion: Int? = null,
@@ -57,12 +64,17 @@ sealed interface ProfileIntent {
     data class WifiOnlyChanged(val enabled: Boolean) : ProfileIntent
     data class ShowAllDetailsChanged(val enabled: Boolean) : ProfileIntent
     data class TextSizeChanged(val size: TextSize) : ProfileIntent
+    data class SpeechChanged(val speech: SpeechSettings) : ProfileIntent
+    /** Plays [text] in the chosen voice, or stops it. */
+    data class SampleClicked(val text: String) : ProfileIntent
+    data object StopSample : ProfileIntent
     data object CheckForUpdates : ProfileIntent
     data object FeedbackClicked : ProfileIntent
 }
 
 sealed interface ProfileEffect {
     data object OpenFeedback : ProfileEffect
+    data object ReadAloudUnavailable : ProfileEffect
 }
 
 @HiltViewModel
@@ -80,6 +92,8 @@ class ProfileViewModel @Inject constructor(
     private val setShowAllDetails: SetShowAllDetailsUseCase,
     private val updateTextSize: UpdateTextSizeUseCase,
     private val syncContent: SyncContentUseCase,
+    private val updateSpeech: UpdateSpeechUseCase,
+    private val narrator: Narrator,
     today: Today,
 ) : MviViewModel<ProfileState, ProfileIntent, ProfileEffect>(
     ProfileState(
@@ -101,8 +115,15 @@ class ProfileViewModel @Inject constructor(
                         wifiOnly = it.wifiOnly,
                         showAllDetails = it.showAllDetails,
                         textSize = it.textSize,
+                        speech = it.speech,
                     )
                 }
+            }
+        }
+        viewModelScope.launch {
+            narrator.narration.collect { narration ->
+                reduce { copy(samplePlaying = narration is Narration.Reading) }
+                if (narration == Narration.Unavailable) send(ProfileEffect.ReadAloudUnavailable)
             }
         }
         viewModelScope.launch {
@@ -144,10 +165,25 @@ class ProfileViewModel @Inject constructor(
                 viewModelScope.launch { setShowAllDetails(intent.enabled) }
             is ProfileIntent.TextSizeChanged ->
                 viewModelScope.launch { updateTextSize(intent.size) }
+            is ProfileIntent.SpeechChanged -> {
+                // A sample in the old voice would suggest the change did nothing.
+                narrator.stop()
+                viewModelScope.launch { updateSpeech(intent.speech) }
+            }
+            is ProfileIntent.SampleClicked -> if (current.samplePlaying) {
+                narrator.stop()
+            } else {
+                narrator.read(listOf(Passage(0, intent.text)), current.speech)
+            }
+            ProfileIntent.StopSample -> narrator.stop()
             ProfileIntent.CheckForUpdates ->
                 viewModelScope.launch { syncContent(requested = true) }
             ProfileIntent.FeedbackClicked -> send(ProfileEffect.OpenFeedback)
         }
+    }
+
+    override fun onCleared() {
+        narrator.release()
     }
 
     private fun show(dialog: ProfileDialog?) {

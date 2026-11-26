@@ -1,5 +1,9 @@
 package com.smp.droidready
 
+import com.smp.droidready.domain.model.SpeechSettings
+import com.smp.droidready.domain.repository.Narrator
+import com.smp.droidready.domain.repository.Narration
+import com.smp.droidready.domain.repository.Passage
 import com.smp.droidready.domain.model.Level
 import com.smp.droidready.domain.model.Question
 import com.smp.droidready.domain.model.QuizQuestion
@@ -163,5 +167,30 @@ class FakeSettingsRepository : SettingsRepository {
     override suspend fun setShowAllDetails(enabled: Boolean) =
         settings.update { it.copy(showAllDetails = enabled) }
 
+    override suspend fun setSpeech(speech: SpeechSettings) = settings.update { it.copy(speech = speech) }
+
     override suspend fun setOnboarded() = settings.update { it.copy(onboarded = true) }
+}
+
+/** Records what it was asked to read, and lets a test move the voice along. */
+class FakeNarrator : Narrator {
+    override val narration = MutableStateFlow<Narration>(Narration.Idle)
+    var passages = emptyList<Passage>()
+    var released = false
+
+    var voice: SpeechSettings? = null
+
+    override fun read(passages: List<Passage>, voice: SpeechSettings) {
+        this.passages = passages
+        this.voice = voice
+        narration.value = Narration.Reading()
+    }
+
+    override fun stop() {
+        narration.value = Narration.Idle
+    }
+
+    override fun release() {
+        released = true
+    }
 }

@@ -1,5 +1,7 @@
 package com.smp.droidready.di
 
+import com.smp.droidready.data.device.AndroidNarrator
+import com.smp.droidready.domain.repository.Narrator
 import com.smp.droidready.domain.repository.WidgetUpdater
 import com.smp.droidready.presentation.widget.AppWidgetUpdater
 import com.smp.droidready.data.local.ContentLocalDataSource
@@ -60,6 +62,10 @@ interface BindingModule {
 
     @Binds
     fun backgroundSync(impl: WorkManagerBackgroundSync): BackgroundSync
+
+    // Not a singleton: each notes screen reads, stops and releases its own.
+    @Binds
+    fun narrator(impl: AndroidNarrator): Narrator
 
     @Binds
     fun widgetUpdater(impl: AppWidgetUpdater): WidgetUpdater

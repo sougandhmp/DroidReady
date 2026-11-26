@@ -113,6 +113,32 @@
     <string name="size_selected">Selected</string>
     <string name="check_updates">Check for updates</string>
 
+    <string name="read_aloud">Read aloud</string>
+    <string name="stop_reading">Stop reading</string>
+    <string name="read_aloud_unavailable">This phone can\'t read English aloud. Check its text-to-speech settings.</string>
+
+    <string name="speech_speed">Speed</string>
+    <string name="speech_pitch">Pitch</string>
+    <string name="speech_accent">English accent</string>
+    <string name="speech_accent_hint">If your phone doesn\'t have an accent, American English may be used.</string>
+    <string name="speech_phone_default">Phone default</string>
+    <string name="speed_slow">0.75×</string>
+    <string name="speed_normal">1×</string>
+    <string name="speed_fast">1.25×</string>
+    <string name="speed_faster">1.5×</string>
+    <string name="pitch_lower">Lower</string>
+    <string name="pitch_higher">Higher</string>
+    <string name="accent_american">American</string>
+    <string name="accent_british">British</string>
+    <string name="accent_indian">Indian</string>
+    <string name="accent_australian">Australian</string>
+    <string name="speech_announce_code">Announce code samples</string>
+    <string name="speech_announce_code_hint">Say where code is. The code itself isn\'t read.</string>
+    <string name="speech_play_sample">Play sample</string>
+    <string name="speech_stop_sample">Stop sample</string>
+    <string name="speech_sample">This is how your study notes will sound. A StateFlow always has a value, but a SharedFlow does not.</string>
+    <string name="privacy_speech">Read aloud passes the text being read to your phone\'s text-to-speech engine. Whether that engine uses the internet depends on the engine and its settings.</string>
+
     <string name="mark_done">Mark topic as done</string>
     <string name="mark_not_done">Mark as not done</string>
     <string name="next_topic">Next: %1$s</string>

@@ -1,5 +1,6 @@
 package com.smp.droidready.presentation.topics
 
+import com.smp.droidready.domain.usecase.SetBookmarkUseCase
 import com.smp.droidready.domain.model.Tracks
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -32,6 +33,7 @@ data class TopicsState(
     val query: String = "",
     val results: SearchResults = SearchResults(),
     val topicTitles: Map<String, String> = emptyMap(),
+    val bookmarks: Set<String> = emptySet(),
     val tracks: List<String> = emptyList(),
     /** Null shows every topic and question. */
     val track: String? = null,
@@ -47,6 +49,7 @@ sealed interface TopicsIntent {
     data class TrackSelected(val track: String?) : TopicsIntent
     data class TopicClicked(val id: String) : TopicsIntent
     data class QuestionClicked(val id: String) : TopicsIntent
+    data class BookmarkChanged(val id: String, val bookmarked: Boolean) : TopicsIntent
     data class NoteClicked(val note: NoteMatch) : TopicsIntent
     data object Retry : TopicsIntent
 }
@@ -67,6 +70,7 @@ class TopicsViewModel @Inject constructor(
     buildIndex: SearchContentUseCase,
     private val openTopic: OpenTopicUseCase,
     private val syncContent: SyncContentUseCase,
+    private val setBookmark: SetBookmarkUseCase,
     @DefaultDispatcher dispatcher: CoroutineDispatcher,
 ) : MviViewModel<TopicsState, TopicsIntent, TopicsEffect>(
     TopicsState(query = savedState[QUERY] ?: "", track = savedState[TRACK])
@@ -91,6 +95,7 @@ class TopicsViewModel @Inject constructor(
                         // With a track chosen, topics that have none of its questions are hidden.
                         topics = topics.filter { active == null || it.questionCount > 0 },
                         topicTitles = content.topics.associate { it.id to it.title },
+                        bookmarks = progress.bookmarks,
                     )
                 }
             }
@@ -137,6 +142,9 @@ class TopicsViewModel @Inject constructor(
                 )
             }
             is TopicsIntent.QuestionClicked -> send(TopicsEffect.OpenQuestion(intent.id))
+            is TopicsIntent.BookmarkChanged -> viewModelScope.launch {
+                setBookmark(intent.id, intent.bookmarked)
+            }
             is TopicsIntent.NoteClicked ->
                 send(TopicsEffect.OpenNotes(intent.note.topicId, intent.note.blockIndex))
             TopicsIntent.Retry -> viewModelScope.launch { syncContent(requested = true) }

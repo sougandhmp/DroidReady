@@ -242,6 +242,10 @@ private fun AppNavigation(
         navigationItemVerticalArrangement = Arrangement.Center,
     ) {
         val openLink = rememberLinkOpener()
+        val context = LocalContext.current
+        val showReadAloudUnavailable = {
+            Toast.makeText(context, R.string.read_aloud_unavailable, Toast.LENGTH_LONG).show()
+        }
         // Each tab's history is decorated on its own, so it keeps its state while another
         // tab shows.
         val entries = navigator.stacks.mapValues { (tab, stack) ->
@@ -256,6 +260,7 @@ private fun AppNavigation(
                         tab, navigator, screenValues,
                         onQuestionShown = { shownQuestion = it },
                         openLink = openLink,
+                        readAloudUnavailable = showReadAloudUnavailable,
                     ),
                 )
             }
@@ -290,6 +295,7 @@ private fun screens(
     values: ScreenValues,
     onQuestionShown: (String) -> Unit,
     openLink: (String) -> Unit,
+    readAloudUnavailable: () -> Unit,
 ): (NavKey) -> NavEntry<NavKey> = entryProvider {
     // Two tabs can hold equal keys. Naming the tab keeps their state and ViewModels apart.
     val contentKey = { key: NavKey -> "$tab/$key" }
@@ -336,6 +342,7 @@ private fun screens(
         Mvi(hiltViewModel<ProfileViewModel>(), onEffect = {
             when (it) {
                 ProfileEffect.OpenFeedback -> openLink(ProblemReport.NEW_ISSUE)
+                ProfileEffect.ReadAloudUnavailable -> readAloudUnavailable()
             }
         }) { state, onIntent -> ProfileScreen(state, values.darkTheme.value, onIntent) }
     }
@@ -402,6 +409,7 @@ private fun screens(
         Mvi(viewModel, onEffect = {
             when (it) {
                 is ReaderEffect.OpenNotes -> navigator.openNextNotes(ReaderKey(it.topicId))
+                ReaderEffect.ReadAloudUnavailable -> readAloudUnavailable()
                 ReaderEffect.Close -> navigator.close(key)
             }
         }) { state, onIntent -> ReaderScreen(state, onIntent) }
