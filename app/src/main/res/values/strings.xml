@@ -48,6 +48,7 @@
     </plurals>
 
     <string name="practice_topic">Practice this topic</string>
+    <string name="practice_topic_detail">Test what you know with quiz questions</string>
     <string name="read_notes">Read study notes</string>
     <string name="read_notes_detail">Concepts and code examples</string>
     <string name="easy">Easy</string>
@@ -55,6 +56,10 @@
     <string name="hard">Hard</string>
     <string name="no_questions">This topic has no interview questions. Read the study notes.</string>
     <string name="learned">Learned</string>
+    <string name="questions">Questions</string>
+    <string name="clear_filters">Clear filters</string>
+    <string name="topic_completed">Topic mastered</string>
+    <string name="filter_by_level">Filter by level</string>
 
     <string name="add_bookmark">Bookmark</string>
     <string name="remove_bookmark">Remove bookmark</string>

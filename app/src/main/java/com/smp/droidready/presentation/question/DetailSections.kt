@@ -1,5 +1,6 @@
 package com.smp.droidready.presentation.question
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -32,15 +31,16 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.smp.droidready.R
 import com.smp.droidready.domain.model.Question
-import com.smp.droidready.domain.model.Tracks
 import com.smp.droidready.presentation.components.DroidCard
 import com.smp.droidready.presentation.components.Eyebrow
 import com.smp.droidready.presentation.components.LargeCardShape
 import com.smp.droidready.presentation.components.MarkdownText
 import com.smp.droidready.presentation.components.formatReviewDate
+import com.smp.droidready.presentation.theme.DroidReadyTheme
 import com.smp.droidready.presentation.theme.DroidTheme
 
 /** "Go deeper": why it's asked, the mistake, the follow-up and facts about the question. */
@@ -54,18 +54,24 @@ fun DetailSections(state: QuestionState, question: Question, onIntent: (Question
             Text(stringResource(if (state.allOpen) R.string.collapse_all else R.string.expand_all))
         }
     }
-    DroidCard(
+    Column(
         Modifier.fillMaxWidth(),
-        shape = LargeCardShape,
-        padding = PaddingValues(0.dp),
-        spacing = 0.dp,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        state.details.forEachIndexed { index, detail ->
-            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        state.details.forEach { detail ->
             val open = detail in state.openDetails
-            SectionHeader(detail, reviewed, open) { onIntent(QuestionIntent.ToggleDetail(detail)) }
-            if (open) {
-                SectionBody(detail, question, reviewed) { onIntent(QuestionIntent.ReportProblem) }
+            DroidCard(
+                Modifier
+                    .fillMaxWidth()
+                    .animateContentSize(),
+                shape = LargeCardShape,
+                padding = PaddingValues(0.dp),
+                spacing = 0.dp,
+            ) {
+                SectionHeader(detail, reviewed, open) { onIntent(QuestionIntent.ToggleDetail(detail)) }
+                if (open) {
+                    SectionBody(detail, question, reviewed) { onIntent(QuestionIntent.ReportProblem) }
+                }
             }
         }
     }
@@ -135,9 +141,12 @@ private fun SectionHeader(detail: Detail, reviewed: String?, open: Boolean, onTo
 @Composable
 private fun SectionBody(detail: Detail, question: Question, reviewed: String?, onReport: () -> Unit) {
     val colors = DroidTheme.colors
-    val warning = detail == Detail.Mistake
-    val background = if (warning) colors.warnContainer else MaterialTheme.colorScheme.background
-    val content: Color = if (warning) colors.onWarnContainer else MaterialTheme.colorScheme.onSurface
+    val (background, content) = when (detail) {
+        Detail.Mistake -> colors.warnContainer to colors.onWarnContainer
+        Detail.FollowUp -> colors.infoContainer to colors.onInfoContainer
+        Detail.Why -> colors.goodContainer to colors.onGoodContainer
+        Detail.About -> MaterialTheme.colorScheme.background to MaterialTheme.colorScheme.onSurface
+    }
     Column(
         Modifier
             .fillMaxWidth()
@@ -155,15 +164,21 @@ private fun SectionBody(detail: Detail, question: Question, reviewed: String?, o
                         MarkdownText(question.commonMistake.orEmpty(), style = style, color = content)
                     Detail.FollowUp -> {
                         MarkdownText(question.followUp.orEmpty(), style = style, color = content)
-                        Text(stringResource(R.string.follow_up_hint), style = style, color = content)
+                        Row(
+                            Modifier.padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                stringResource(R.string.follow_up_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = content,
+                            )
+                        }
                     }
                     Detail.About -> {
-                        if (question.tracks.isNotEmpty()) {
-                            val tracks = question.tracks.joinToString { Tracks.label(it) }
-                            Text(stringResource(R.string.about_tracks, tracks), style = style)
-                        }
-                        reviewed?.let { Text(stringResource(R.string.last_reviewed, it), style = style) }
-                        Text(stringResource(R.string.question_id, question.id), style = style)
+                        reviewed?.let { Text(stringResource(R.string.last_reviewed, it), style = style, color = content) }
+                        Text(stringResource(R.string.question_id, question.id), style = style, color = content)
                     }
                 }
             }
@@ -172,6 +187,33 @@ private fun SectionBody(detail: Detail, question: Question, reviewed: String?, o
             TextButton(onClick = onReport, contentPadding = PaddingValues(0.dp)) {
                 Text(stringResource(R.string.report_problem))
             }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DetailSectionsPreview() {
+    val sampleQuestion = Question(
+        id = "q1",
+        topicId = "coroutines",
+        text = "Launch vs Async",
+        answer = "Launch is fire-and-forget, async returns a Deferred.",
+        level = null,
+        whyAsked = "Checks understanding of coroutine builders.",
+        commonMistake = "Using async without calling await(), leaving exceptions unhandled.",
+        followUp = "What happens if a child coroutine started with launch throws an exception?",
+    )
+    DroidReadyTheme {
+        Column(Modifier.padding(16.dp)) {
+            DetailSections(
+                state = QuestionState(
+                    question = sampleQuestion,
+                    chosenDetails = setOf(Detail.Mistake, Detail.FollowUp),
+                ),
+                question = sampleQuestion,
+                onIntent = {},
+            )
         }
     }
 }

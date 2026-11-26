@@ -4,8 +4,6 @@ import androidx.compose.material3.TextButton
 import com.smp.droidready.domain.model.QuizKind
 import com.smp.droidready.presentation.components.Pill
 import com.smp.droidready.domain.model.QuizQuestion
-import com.smp.droidready.domain.model.Tracks
-import com.smp.droidready.presentation.components.TrackFilter
 import com.smp.droidready.presentation.components.CodeSurface
 import com.smp.droidready.presentation.components.EmptyContent
 import com.smp.droidready.presentation.components.Eyebrow
@@ -77,14 +75,6 @@ fun QuizScreen(state: QuizState, onIntent: (QuizIntent) -> Unit) {
             }
         }
         val question = state.question
-        if (state.canFilter) {
-            TrackFilter(
-                tracks = state.tracks,
-                selected = state.track,
-                onSelect = { onIntent(QuizIntent.TrackChanged(it)) },
-                modifier = Modifier.padding(start = 20.dp),
-            )
-        }
         when {
             state.finished -> Results(
                 score = state.score,
@@ -94,11 +84,7 @@ fun QuizScreen(state: QuizState, onIntent: (QuizIntent) -> Unit) {
             )
 
             question != null -> {
-                // The chips show the track until the first answer; after that the label does.
-                val label = listOfNotNull(
-                    state.topicTitles[question.topicId].orEmpty(),
-                    state.track?.takeUnless { state.canFilter }?.let(Tracks::label),
-                ).joinToString(" · ")
+                val label = state.topicTitles[question.topicId].orEmpty()
                 QuizQuestionBody(
                     question = question,
                     label = if (state.isDaily) {

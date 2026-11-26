@@ -1,6 +1,5 @@
 package com.smp.droidready.presentation.topics
 
-import com.smp.droidready.presentation.components.TrackFilter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -73,11 +72,6 @@ fun TopicsScreen(state: TopicsState, onIntent: (TopicsIntent) -> Unit) {
             )
         }
         item { SearchField(query, update) }
-        if (state.tracks.isNotEmpty()) {
-            item {
-                TrackFilter(state.tracks, state.track, { onIntent(TopicsIntent.TrackSelected(it)) })
-            }
-        }
         if (!state.searching) {
             items(state.topics, key = { it.id }) { topic ->
                 TopicRow(topic) { onIntent(TopicsIntent.TopicClicked(topic.id)) }

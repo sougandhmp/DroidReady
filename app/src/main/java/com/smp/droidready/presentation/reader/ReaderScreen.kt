@@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,7 +53,9 @@ fun ReaderScreen(state: ReaderState, onIntent: (ReaderIntent) -> Unit) {
         }
         return
     }
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = state.startAt)
+    val items = remember(state.blocks) { buildReaderItems(state.blocks) }
+    val targetIndex = remember(state.startAt, items) { findTargetIndex(items, state.startAt) }
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = targetIndex)
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconAction(R.drawable.ic_back, stringResource(R.string.back), {
@@ -74,14 +76,31 @@ fun ReaderScreen(state: ReaderState, onIntent: (ReaderIntent) -> Unit) {
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            itemsIndexed(state.blocks) { _, block ->
-                MarkdownBlock(
-                    block = block,
-                    isChecked = state::isChecked,
-                    onCheckedChange = { text, checked ->
-                        onIntent(ReaderIntent.ItemChecked(text, checked))
-                    },
-                )
+            items(items) { item ->
+                when (item) {
+                    is ReaderItem.Markdown -> MarkdownBlock(
+                        block = item.block,
+                        isChecked = state::isChecked,
+                        onCheckedChange = { text, checked ->
+                            onIntent(ReaderIntent.ItemChecked(text, checked))
+                        },
+                    )
+                    is ReaderItem.Mistake -> CommonMistakeCard(text = item.text)
+                    is ReaderItem.FollowUp -> FollowUpCard(
+                        text = item.text,
+                        bullets = item.bullets,
+                    )
+                    is ReaderItem.MistakeAndFollowUp -> Column(
+                        Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CommonMistakeCard(text = item.mistakeText)
+                        FollowUpCard(
+                            text = item.followUpText,
+                            bullets = item.followUpBullets,
+                        )
+                    }
+                }
             }
             item {
                 Column(

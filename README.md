@@ -34,17 +34,27 @@ and the screen draws it. Navigation is sent as a one-off effect. Screens receive
 
 ## Study features
 
-- **Tracks:** filter chips come from the `tracks` in the content, so a new value (such as
-  a company set) needs no app update. The quiz can be narrowed to a track until the first
-  answer, and starts on the track chosen on the topic page.
+- **Tracks:** the content tags questions with `tracks`, and the ViewModels and use cases
+  can filter by them. No app screen currently shows track filter chips; the website does.
 - **Question details:** why it's asked, the common mistake, a follow-up, a code sample and
   a "Last reviewed" date, each shown only when the content has it. The content build sets
   that date to the day the question last changed; it is not a record of a fact check.
 - **Quiz notes:** after an answer, quiz questions also show why they're asked and the
   common mistake.
-- **Report a problem:** opens a pre-filled GitHub issue containing only the question.
+- **Go deeper:** the sections under an answer open one at a time or all at once. The
+  "Show all details" setting on Profile opens them all.
+- **Undo:** after rating a question, the bar restores the old rating and goes back. The
+  last question in a list closes the screen, so it has no Undo.
+- **Find the bug:** a quiz question with `bugLines` in the content is answered by tapping a
+  line. Without them it is multiple choice.
+- **Report a problem:** asks for a reason and optional details, then opens a pre-filled
+  GitHub issue with those and the question.
+- **First run:** until something is opened or studied, Home shows where to start and three
+  optional setup steps, and an unused Saved tab shows only its empty state.
 - **Code blocks:** `core/code/SyntaxHighlighter.kt`, with copy and wrap controls.
-- **Widget:** `presentation/widget`, "Question of the day".
+- **Widgets:** `presentation/widget` has "Question of the day" and a study streak that opens
+  Daily 5. Widget layouts may only use views that home screens support; `WidgetLayoutTest`
+  inflates both.
 - **Colour contrast:** `ContrastTest` checks both themes. Add new colour pairs to it.
 
 ## Content sync

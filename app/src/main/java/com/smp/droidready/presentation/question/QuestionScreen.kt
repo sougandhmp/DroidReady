@@ -5,8 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,7 +40,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.smp.droidready.R
 import com.smp.droidready.domain.model.Question
-import com.smp.droidready.domain.model.Tracks
 import com.smp.droidready.presentation.components.CodeSurface
 import com.smp.droidready.presentation.components.DroidCard
 import com.smp.droidready.presentation.components.Eyebrow
@@ -51,7 +48,6 @@ import com.smp.droidready.presentation.components.LargeCardShape
 import com.smp.droidready.presentation.components.LevelPill
 import com.smp.droidready.presentation.components.MarkdownText
 import com.smp.droidready.presentation.components.MissingContent
-import com.smp.droidready.presentation.components.Pill
 import com.smp.droidready.presentation.components.PrimaryButton
 import com.smp.droidready.presentation.components.ProgressBar
 import com.smp.droidready.presentation.components.ReportSheet
@@ -138,7 +134,6 @@ private fun Header(state: QuestionState, onIntent: (QuestionIntent) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Body(state: QuestionState, question: Question, onIntent: (QuestionIntent) -> Unit) {
     Column(
@@ -150,19 +145,7 @@ private fun Body(state: QuestionState, question: Question, onIntent: (QuestionIn
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            question.level?.let { LevelPill(it) }
-            question.tracks.forEach {
-                Pill(
-                    Tracks.label(it),
-                    DroidTheme.colors.neutralContainer,
-                    DroidTheme.colors.onNeutralContainer,
-                )
-            }
-        }
+        question.level?.let { LevelPill(it) }
         MarkdownText(
             question.text,
             Modifier.semantics { heading() },
