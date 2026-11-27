@@ -61,6 +61,9 @@ class StudyRepositoryImpl @Inject constructor(
 
     override suspend fun setLastTopic(id: String) = preferences.setLastTopic(id)
 
+    override suspend fun setReadingPosition(topicId: String, block: Int) =
+        preferences.setReadingPosition(topicId, block)
+
     /**
      * Moves progress saved by earlier versions into Room, once. Old entries are removed
      * only after Room has them, and existing rows are never overwritten.

@@ -1,5 +1,10 @@
 package com.smp.droidready.presentation
 
+import com.smp.droidready.presentation.reader.sectionsOf
+import com.smp.droidready.presentation.reader.sectionAt
+import com.smp.droidready.presentation.reader.adjacentSection
+import com.smp.droidready.presentation.reader.Section
+import com.smp.droidready.domain.usecase.SaveReadingPositionUseCase
 import androidx.lifecycle.SavedStateHandle
 import com.smp.droidready.presentation.profile.ProfileViewModel
 import com.smp.droidready.presentation.profile.ProfileIntent
@@ -61,13 +66,23 @@ class ReadAloudTest {
     private val device = FakeDevice()
     private val narrator = FakeNarrator()
 
-    private fun reader() = ReaderViewModel(
-        ReaderKey("kotlin"), ObserveContentUseCase(content), ObserveProgressUseCase(study),
+    private fun reader(key: ReaderKey = ReaderKey("kotlin")) = ReaderViewModel(
+        key, ObserveContentUseCase(content), ObserveProgressUseCase(study),
         ObserveSettingsUseCase(settings), ObserveSyncStatusUseCase(content),
         SetChecklistItemUseCase(study), SetTopicDoneUseCase(study),
         UpdateTextSizeUseCase(settings), OpenTopicUseCase(study),
+        SaveReadingPositionUseCase(study), UpdateSpeechUseCase(settings),
         SyncContentUseCase(content, settings, device, device), narrator, main.dispatcher,
     )
+
+    /** Items: 0 first paragraph, 1 intro, 2 "A", 3 one, 4 "B", 5 two. */
+    private fun twoSections() {
+        content.content.value = sampleContent.copy(
+            topics = sampleContent.topics.map {
+                if (it.id == "kotlin") it.copy(notes = "T0.\n\nIntro.\n\n## A\n\nOne.\n\n## B\n\nTwo.") else it
+            },
+        )
+    }
 
     private fun passages(markdown: String, from: Int = 0) =
         passagesFrom(buildReaderItems(MarkdownParser.parse(markdown)), from)
@@ -173,4 +188,138 @@ class ReadAloudTest {
         narrator.narration.value = Narration.Unavailable
         assertEquals(ReaderEffect.ReadAloudUnavailable, viewModel.effects.first())
     }
+
+    @Test
+    fun pausingKeepsThePlayerAndResumesWhereItStopped() {
+        twoSections()
+        val viewModel = reader()
+        viewModel.onIntent(ReaderIntent.ReadAloudClicked(0))
+        narrator.narration.value = Narration.Reading(2)
+
+        viewModel.onIntent(ReaderIntent.PauseClicked)
+        with(viewModel.state.value) {
+            assertFalse(reading)
+            assertEquals(2, pausedAt)
+            assertTrue(playerShown)
+        }
+
+        viewModel.onIntent(ReaderIntent.ResumeClicked)
+        assertEquals(2, narrator.passages.first().id)
+        assertNull(viewModel.state.value.pausedAt)
+        assertTrue(viewModel.state.value.reading)
+
+        // The top button, or the player's close, ends it and hides the player.
+        viewModel.onIntent(ReaderIntent.PauseClicked)
+        viewModel.onIntent(ReaderIntent.StopReading)
+        assertFalse(viewModel.state.value.playerShown)
+    }
+
+    @Test
+    fun skippingMovesBetweenSectionsLikeAMusicPlayer() {
+        twoSections()
+        val viewModel = reader()
+        viewModel.onIntent(ReaderIntent.ReadAloudClicked(0))
+
+        narrator.narration.value = Narration.Reading(3)
+        viewModel.onIntent(ReaderIntent.SkipSection(forward = true))
+        assertEquals(4, narrator.passages.first().id)
+
+        // Back from inside a section goes to its start, then to the section before.
+        narrator.narration.value = Narration.Reading(5)
+        viewModel.onIntent(ReaderIntent.SkipSection(forward = false))
+        assertEquals(4, narrator.passages.first().id)
+        narrator.narration.value = Narration.Reading(4)
+        viewModel.onIntent(ReaderIntent.SkipSection(forward = false))
+        assertEquals(2, narrator.passages.first().id)
+
+        // Past the last section there is nowhere to go, so the reading carries on.
+        narrator.narration.value = Narration.Reading(5)
+        viewModel.onIntent(ReaderIntent.SkipSection(forward = true))
+        assertEquals(2, narrator.passages.first().id)
+    }
+
+    @Test
+    fun skippingWhilePausedStartsReadingAgain() {
+        twoSections()
+        val viewModel = reader()
+        viewModel.onIntent(ReaderIntent.ReadAloudClicked(0))
+        narrator.narration.value = Narration.Reading(1)
+        viewModel.onIntent(ReaderIntent.PauseClicked)
+        viewModel.onIntent(ReaderIntent.SkipSection(forward = true))
+        assertEquals(2, narrator.passages.first().id)
+        assertNull(viewModel.state.value.pausedAt)
+    }
+
+    @Test
+    fun speedCyclesIsSavedAndRestartsThePassageInTheNewVoice() {
+        val viewModel = reader()
+        viewModel.onIntent(ReaderIntent.SpeedClicked)
+        assertEquals(SpeechSpeed.Slow, viewModel.state.value.speed)
+        assertEquals(SpeechSpeed.Slow, settings.settings.value.speech.speed)
+
+        viewModel.onIntent(ReaderIntent.ReadAloudClicked(0))
+        narrator.narration.value = Narration.Reading(1)
+        viewModel.onIntent(ReaderIntent.SpeedClicked)
+        assertEquals(SpeechSpeed.Normal, narrator.voice?.speed)
+        assertEquals(1, narrator.passages.first().id)
+
+        // After the fastest, it goes back to the phone's own speed.
+        repeat(3) { viewModel.onIntent(ReaderIntent.SpeedClicked) }
+        assertEquals(SpeechSpeed.PhoneDefault, viewModel.state.value.speed)
+    }
+
+    @Test
+    fun theLastPositionIsOfferedOnceAndNotOverwrittenWhileOffered() = runTest {
+        twoSections()
+        study.setReadingPosition("kotlin", 2)
+        val viewModel = reader()
+        assertEquals(2, viewModel.state.value.resumeBlock)
+
+        // The list sits at the top while the offer shows; that must not replace the saved place.
+        viewModel.onIntent(ReaderIntent.PositionChanged(0))
+        assertEquals(2, study.progress.value.readingPositions["kotlin"])
+
+        viewModel.onIntent(ReaderIntent.ResumeDismissed)
+        assertNull(viewModel.state.value.resumeBlock)
+        viewModel.onIntent(ReaderIntent.PositionChanged(1))
+        assertEquals(1, study.progress.value.readingPositions["kotlin"])
+
+        // A later content change doesn't bring the offer back.
+        content.content.value = content.content.value.copy()
+        assertNull(viewModel.state.value.resumeBlock)
+    }
+
+    @Test
+    fun noOfferWhenOpenedAtASearchResultOrAtTheStart() = runTest {
+        study.setReadingPosition("kotlin", 2)
+        assertNull(reader(ReaderKey("kotlin", block = 1)).state.value.resumeBlock)
+        study.setReadingPosition("kotlin", 0)
+        assertNull(reader().state.value.resumeBlock)
+    }
+
+    @Test
+    fun theTopicsQuestionsComeWithTheNotesForTheSidePane() = runTest {
+        study.rateQuestion("k1", mastered = true, today = 1)
+        study.rateQuestion("k2", mastered = false, today = 1)
+        with(reader().state.value) {
+            assertEquals(listOf("k1", "k2", "k3"), questions.map { it.id })
+            assertEquals(setOf("k1"), mastered)
+            assertEquals(setOf("k2"), learning)
+            assertTrue(hasQuiz)
+        }
+    }
+
+    @Test
+    fun sectionsAreTheHeadingsBelowTheTitle() {
+        val items = buildReaderItems(MarkdownParser.parse("# T\n\nIntro.\n\n## A **bold**\n\nOne.\n\n### B\n\nTwo."))
+        val sections = sectionsOf(items)
+        assertEquals(listOf(Section(2, "A bold"), Section(4, "B")), sections)
+        assertNull(sectionAt(sections, 1))
+        assertEquals("A bold", sectionAt(sections, 3)?.title)
+        assertEquals(4, adjacentSection(sections, 2, forward = true))
+        assertNull(adjacentSection(sections, 4, forward = true))
+        assertEquals(0, adjacentSection(sections, 2, forward = false))
+        assertNull(adjacentSection(sections, 0, forward = false))
+    }
+
 }

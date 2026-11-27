@@ -95,6 +95,10 @@ class PreferencesStore @Inject constructor(
                 .mapNotNull { it.substringBefore(':').toLongOrNull() }
                 .groupingBy { it }
                 .eachCount(),
+            readingPositions = prefs[READING_POSITIONS].orEmpty().mapNotNull { entry ->
+                val block = entry.substringAfterLast('=').toIntOrNull()
+                block?.let { entry.substringBeforeLast('=') to it }
+            }.toMap(),
             quizAnswered = prefs[QUIZ_ANSWERED] ?: 0,
             quizCorrect = prefs[QUIZ_CORRECT] ?: 0,
         )
@@ -142,6 +146,12 @@ class PreferencesStore @Inject constructor(
     suspend fun setLastTopic(id: String) = edit { it[LAST_TOPIC] = id }
 
     suspend fun setTopicDone(id: String, done: Boolean) = edit { it.toggle(DONE_TOPICS, id, done) }
+
+    /** One entry per topic, as "topicId=block". */
+    suspend fun setReadingPosition(topicId: String, block: Int) = edit { prefs ->
+        val others = prefs[READING_POSITIONS].orEmpty().filterNot { it.substringBeforeLast('=') == topicId }
+        prefs[READING_POSITIONS] = others.toSet() + "$topicId=$block"
+    }
 
     suspend fun setItemChecked(key: String, checked: Boolean) =
         edit { it.toggle(CHECKED_ITEMS, key, checked) }
@@ -218,6 +228,7 @@ class PreferencesStore @Inject constructor(
         val LEGACY_BOOKMARKS = stringSetPreferencesKey("bookmarks")
         val DONE_TOPICS = stringSetPreferencesKey("done_topics")
         val CHECKED_ITEMS = stringSetPreferencesKey("checked_items")
+        val READING_POSITIONS = stringSetPreferencesKey("reading_positions")
         val STUDY_DAYS = stringSetPreferencesKey("study_days")
         val ACTIVITY = stringSetPreferencesKey("recent_activity")
         val QUIZ_ANSWERED = intPreferencesKey("quiz_answered")

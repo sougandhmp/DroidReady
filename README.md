@@ -43,8 +43,12 @@ beside the chosen question. Questions opened from Home, search or a widget fill 
 
 ## Study features
 
-- **Tracks:** the content tags questions with `tracks`, and the ViewModels and use cases
-  can filter by them. No app screen currently shows track filter chips; the website does.
+- **Tracks and levels:** the content tags questions with `tracks` and a level. On Topic,
+  a summary line ("9 of 14 questions") opens a filter sheet: one track, and any number of
+  levels, each with how many questions it would show; a level with none is disabled.
+  Active filters show as chips that remove themselves. The chosen levels go with the
+  question opened (`QuestionKey.levels`), so stepping keeps to them. Practice shows track
+  chips (`TrackFilter`); a quiz's track can change only before the first answer.
 - **Question details:** why it's asked, the common mistake, a follow-up, a code sample and
   a "Last reviewed" date, each shown only when the content has it. The content build sets
   that date to the day the question last changed; it is not a record of a fact check.
@@ -65,6 +69,23 @@ beside the chosen question. Questions opened from Home, search or a widget fill 
   app; there is no background playback.
   Profile sets its speed, pitch, English accent and whether code samples are announced,
   with a sample to try them. These don't change Android's TalkBack screen reader.
+  While reading, a player at the bottom pauses and resumes, skips to the next or previous
+  section (back goes to the start of the current section first) and changes the speed,
+  which is saved like the Profile setting.
+- **Study notes navigation:** a progress bar, "Jump to section" (every heading below the
+  topic title, `reader/Sections.kt`) and "Pick up where you left off". The block at the top
+  of the screen is saved per topic in preferences (`reading_positions`) once scrolling stops,
+  and offered once when the notes open at the start. On windows 840 dp and wider, the
+  topic's questions sit beside the notes.
+- **Practice results:** each answer with right or wrong and, for wrong ones, the
+  explanation; the topics with misses; and, after Daily 5, a quiz on the most-missed topic.
+  The answers survive process death with the rest of the quiz.
+- **Review:** questions marked "Still learning" have an orange dot in lists, and Home shows
+  how many there are, linking to Saved.
+- **Theme and text size:** Profile offers System, Light or Dark, and the same four text
+  sizes as the notes' Aa menu.
+- **Haptics:** a tick when a swipe passes the distance that rates a question, and a confirm
+  on rating. Predictive back comes from targeting SDK 36+ and Navigation 3.
 - **Bookmarks:** a button on each question and on each card in a question list.
 - **Code blocks:** `core/code/SyntaxHighlighter.kt`, with copy and wrap controls.
 - **Widgets:** `presentation/widget` has "Question of the day" and a study streak that opens

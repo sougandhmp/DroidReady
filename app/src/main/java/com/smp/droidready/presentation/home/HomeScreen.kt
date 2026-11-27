@@ -62,7 +62,12 @@ import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(state: HomeState, onIntent: (HomeIntent) -> Unit) {
+fun HomeScreen(
+    state: HomeState,
+    onIntent: (HomeIntent) -> Unit,
+    /** Opens the questions to review. Plain navigation, so it doesn't go through the ViewModel. */
+    onReview: () -> Unit = {},
+) {
     val refresh = { onIntent(HomeIntent.Refresh) }
     if (state.topics.isEmpty()) {
         EmptyContent(state.status, refresh, Modifier.fillMaxSize())
@@ -103,6 +108,9 @@ fun HomeScreen(state: HomeState, onIntent: (HomeIntent) -> Unit) {
             }
             if (state.hasQuiz) {
                 item { DailyCard { onIntent(HomeIntent.DailyQuizClicked) } }
+            }
+            if (state.toReview > 0) {
+                item { ReviewCard(state.toReview, onReview) }
             }
             item {
                 Row(
@@ -376,6 +384,49 @@ private fun DailyCard(onClick: () -> Unit) {
                 Text(stringResource(R.string.daily_five), style = MaterialTheme.typography.titleSmall)
                 Text(
                     stringResource(R.string.daily_five_detail),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Icon(
+                painterResource(R.drawable.ic_chevron), null, Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** How many questions wait in "Still learning", with a way to them. */
+@Composable
+private fun ReviewCard(count: Int, onClick: () -> Unit) {
+    DroidCard(
+        Modifier.fillMaxWidth(),
+        onClick = onClick,
+        shape = LargeCardShape,
+        padding = PaddingValues(16.dp),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .background(DroidTheme.colors.warnContainer, RoundedCornerShape(14.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_practice), null, Modifier.size(22.dp),
+                    tint = DroidTheme.colors.onWarnContainer,
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    pluralStringResource(R.plurals.to_review, count, count),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    stringResource(R.string.to_review_detail),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )

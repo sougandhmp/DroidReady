@@ -407,8 +407,13 @@ class ViewModelTest {
         viewModel.onIntent(ProfileIntent.WifiOnlyChanged(true))
         assertEquals(true, device.syncOnWifiOnly)
 
-        viewModel.onIntent(ProfileIntent.DarkThemeChanged(true))
+        viewModel.onIntent(ProfileIntent.ThemeModeChanged(ThemeMode.Dark))
         assertEquals(ThemeMode.Dark, viewModel.state.value.themeMode)
+        viewModel.onIntent(ProfileIntent.ThemeModeChanged(ThemeMode.Light))
+        assertEquals(ThemeMode.Light, viewModel.state.value.themeMode)
+        // "System" can be chosen again, which the old switch couldn't do.
+        viewModel.onIntent(ProfileIntent.ThemeModeChanged(ThemeMode.System))
+        assertEquals(ThemeMode.System, settings.settings.value.themeMode)
     }
 
     @Test
@@ -485,4 +490,74 @@ class ViewModelTest {
         home.onIntent(HomeIntent.TopicClicked("kotlin"))
         assertFalse(home.state.value.firstRun)
     }
+
+    @Test
+    fun quizResultsListEachAnswerAndTheMissedTopics() {
+        content.content.value = content.content.value.let { sample ->
+            sample.copy(
+                topics = sample.topics + Topic("compose", 3, "Compose", ""),
+                quiz = sample.quiz + QuizQuestion("quizC", "compose", "QC", null, listOf("right", "wrong"), 0, "Why."),
+            )
+        }
+        val saved = SavedStateHandle()
+        val viewModel = quiz(saved)
+        val deck = viewModel.state.value.deck
+        // Wrong on every Kotlin question, right on Compose.
+        deck.forEach { question ->
+            // The options are shuffled, so the right one isn't always first.
+            val right = question.answer
+            viewModel.onIntent(QuizIntent.Pick(if (question.topicId == "compose") right else 1 - right))
+            viewModel.onIntent(QuizIntent.Next)
+        }
+        with(viewModel.state.value) {
+            assertTrue(finished)
+            assertEquals(deck.map { it.topicId == "compose" }, answers)
+            assertEquals(listOf("kotlin"), missedTopics)
+        }
+        // The list comes back after process death, so the results don't change.
+        assertEquals(viewModel.state.value.answers, quiz(saved).state.value.answers)
+
+        viewModel.onIntent(QuizIntent.PracticeAgain)
+        assertTrue(viewModel.state.value.answers.isEmpty())
+        assertTrue(viewModel.state.value.missedTopics.isEmpty())
+    }
+
+    @Test
+    fun aQuizAnswerIsRecordedOncePerQuestion() {
+        val viewModel = quiz(SavedStateHandle())
+        viewModel.onIntent(QuizIntent.Pick(0))
+        viewModel.onIntent(QuizIntent.Pick(1))
+        assertEquals(listOf(true), viewModel.state.value.answers)
+    }
+
+    @Test
+    fun topicMarksStillLearningQuestions() = runTest {
+        study.rateQuestion("k2", mastered = false, today = 1)
+        val topic = TopicViewModel(
+            TopicKey("kotlin"), SavedStateHandle(), ObserveContentUseCase(content),
+            ObserveProgressUseCase(study), ObserveSyncStatusUseCase(content), syncUseCase(),
+            SetBookmarkUseCase(study),
+        )
+        assertEquals(setOf("k2"), topic.state.value.learning)
+        study.rateQuestion("k2", mastered = true, today = 1)
+        assertTrue(topic.state.value.learning.isEmpty())
+    }
+
+    @Test
+    fun homeCountsQuestionsToReviewThatAreStillInTheContent() = runTest {
+        val home = HomeViewModel(
+            ObserveContentUseCase(content), ObserveProgressUseCase(study),
+            ObserveSettingsUseCase(settings), ObserveSyncStatusUseCase(content),
+            syncUseCase(), OpenTopicUseCase(study), today,
+        )
+        assertEquals(0, home.state.value.toReview)
+        study.rateQuestion("k1", mastered = false, today = 1)
+        study.rateQuestion("k2", mastered = false, today = 1)
+        // A question an update removed isn't counted.
+        study.rateQuestion("gone", mastered = false, today = 1)
+        assertEquals(2, home.state.value.toReview)
+        study.rateQuestion("k1", mastered = true, today = 1)
+        assertEquals(1, home.state.value.toReview)
+    }
+
 }

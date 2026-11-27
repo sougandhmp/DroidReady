@@ -48,4 +48,6 @@ data class QuestionKey(
     val track: String? = null,
     val standalone: Boolean = false,
     val visit: Long = System.nanoTime(),
+    /** Several levels from the Topic filter. Empty means [level] alone, or every level. */
+    val levels: List<Level> = emptyList(),
 ) : NavKey

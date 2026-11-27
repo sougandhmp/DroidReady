@@ -79,9 +79,8 @@ import com.smp.droidready.presentation.theme.NightBorder
 import com.smp.droidready.presentation.theme.NightMuted
 import com.smp.droidready.presentation.theme.White
 
-/** [darkTheme] is what the app is showing now, which may come from the phone's setting. */
 @Composable
-fun ProfileScreen(state: ProfileState, darkTheme: Boolean, onIntent: (ProfileIntent) -> Unit) {
+fun ProfileScreen(state: ProfileState, onIntent: (ProfileIntent) -> Unit) {
     if (!state.loaded) return
     Column(
         Modifier
@@ -112,15 +111,6 @@ fun ProfileScreen(state: ProfileState, darkTheme: Boolean, onIntent: (ProfileInt
                 ReminderRow(state.dailyReminder) { onIntent(ProfileIntent.ReminderChanged(it)) }
                 Divider()
                 SwitchRow(
-                    stringResource(R.string.dark_theme),
-                    stringResource(
-                        if (state.themeMode == ThemeMode.System) R.string.dark_theme_following
-                        else R.string.dark_theme_hint
-                    ),
-                    darkTheme,
-                ) { onIntent(ProfileIntent.DarkThemeChanged(it)) }
-                Divider()
-                SwitchRow(
                     stringResource(R.string.show_all_details),
                     stringResource(R.string.show_all_details_hint),
                     state.showAllDetails,
@@ -133,6 +123,7 @@ fun ProfileScreen(state: ProfileState, darkTheme: Boolean, onIntent: (ProfileInt
                 ) { onIntent(ProfileIntent.WifiOnlyChanged(it)) }
             }
         }
+        ThemeSection(state.themeMode) { onIntent(ProfileIntent.ThemeModeChanged(it)) }
         TextSizeSection(state.textSize) { onIntent(ProfileIntent.TextSizeChanged(it)) }
         ReadAloudSection(state, onIntent)
         DroidCard(
@@ -409,14 +400,62 @@ private fun LinkRow(label: String, onClick: () -> Unit) {
 @Composable
 private fun Divider() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-/** The sizes on offer here, each with a sample drawn at that size. */
+/** Every size, as in the notes' Aa menu, each with a sample drawn at that size. */
 private val textSizeChoices = listOf(
+    Triple(TextSize.Small, R.string.size_small, 14),
     Triple(TextSize.Default, R.string.size_default, 16),
-    Triple(TextSize.Large, R.string.size_large, 20),
-    Triple(TextSize.ExtraLarge, R.string.size_largest, 24),
+    Triple(TextSize.Large, R.string.size_large, 19),
+    Triple(TextSize.ExtraLarge, R.string.size_extra_large, 22),
 )
 
-/** The notes screen also offers a smaller size; none is marked here while it is chosen. */
+/** System, Light or Dark. "System" follows the phone, which a switch couldn't offer. */
+@Composable
+private fun ThemeSection(selected: ThemeMode, onChoose: (ThemeMode) -> Unit) {
+    val choices = listOf(
+        Triple(ThemeMode.System, R.string.theme_system, R.string.theme_system_hint),
+        Triple(ThemeMode.Light, R.string.theme_light, R.string.theme_light_hint),
+        Triple(ThemeMode.Dark, R.string.theme_dark, R.string.theme_dark_hint),
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Eyebrow(stringResource(R.string.theme), Modifier.semantics { heading() })
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(DroidTheme.colors.neutralContainer, RoundedCornerShape(14.dp))
+                .padding(4.dp)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            choices.forEach { (mode, label, _) ->
+                val on = mode == selected
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    // The same segments as the Saved tabs.
+                    color = if (on) DroidTheme.colors.segmentSelected else Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    shadowElevation = if (on) 1.dp else 0.dp,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Box(
+                        Modifier
+                            .selectable(on, role = Role.RadioButton) { onChoose(mode) }
+                            .heightIn(min = 48.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+        }
+        Text(
+            stringResource(choices.first { it.first == selected }.third),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+        )
+    }
+}
+
+
 @Composable
 private fun TextSizeSection(selected: TextSize, onChoose: (TextSize) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -464,7 +503,7 @@ private fun TextSizeSection(selected: TextSize, onChoose: (TextSize) -> Unit) {
             }
         }
         Text(
-            stringResource(R.string.text_size_hint),
+            stringResource(R.string.text_size_same_in_notes),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall,
         )

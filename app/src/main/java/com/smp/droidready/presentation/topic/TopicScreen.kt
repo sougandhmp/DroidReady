@@ -1,5 +1,29 @@
 package com.smp.droidready.presentation.topic
 
+import androidx.compose.foundation.layout.Spacer
+import com.smp.droidready.domain.model.Tracks
+import com.smp.droidready.presentation.components.SecondaryButton
+import com.smp.droidready.presentation.components.PrimaryButton
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.InputChipDefaults
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -44,7 +68,6 @@ import com.smp.droidready.R
 import com.smp.droidready.domain.model.Level
 import com.smp.droidready.domain.model.Question
 import com.smp.droidready.presentation.TopicProgress
-import com.smp.droidready.presentation.components.ChipRow
 import com.smp.droidready.presentation.components.DroidCard
 import com.smp.droidready.presentation.components.EmptyState
 import com.smp.droidready.presentation.components.Eyebrow
@@ -74,7 +97,7 @@ fun TopicScreen(
     }
 
     val shown = state.shownQuestions
-    val hasFilters = state.filter != null
+    var showFilters by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         TopBar(
@@ -103,23 +126,7 @@ fun TopicScreen(
 
             if (state.questions.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    QuestionsSectionHeader(
-                        shownCount = shown.size,
-                        totalCount = state.questions.size,
-                        hasActiveFilters = hasFilters,
-                        onClearFilters = {
-                            onIntent(TopicIntent.FilterChanged(null))
-                        },
-                    )
-                }
-
-                if (state.hasLevels) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        LevelFilter(
-                            selected = state.filter,
-                            onSelect = { onIntent(TopicIntent.FilterChanged(it)) },
-                        )
-                    }
+                    FilterSummary(state, onOpen = { showFilters = true }, onIntent = onIntent)
                 }
             }
 
@@ -139,9 +146,7 @@ fun TopicScreen(
                             title = stringResource(R.string.no_matching),
                             body = stringResource(R.string.no_matching_body),
                             action = stringResource(R.string.clear_filters),
-                            onAction = {
-                                onIntent(TopicIntent.FilterChanged(null))
-                            },
+                            onAction = { onIntent(TopicIntent.FiltersCleared) },
                         )
                     }
                 }
@@ -152,6 +157,7 @@ fun TopicScreen(
                     question = question,
                     onClick = { onIntent(TopicIntent.QuestionClicked(question.id)) },
                     learned = question.id in state.mastered,
+                    learning = question.id in state.learning,
                     chosen = question.id == chosenQuestion,
                     bookmarked = question.id in state.bookmarks,
                     onBookmarkChange = { onIntent(TopicIntent.BookmarkChanged(question.id, it)) },
@@ -159,6 +165,9 @@ fun TopicScreen(
             }
         }
         }
+    }
+    if (showFilters) {
+        FilterSheet(state, onIntent, onDismiss = { showFilters = false })
     }
 }
 
@@ -351,60 +360,213 @@ private fun NotesCard(notesRead: Boolean, onClick: () -> Unit) {
     }
 }
 
+/**
+ * "9 of 14 questions", a Filters button that says how many are on, and a removable chip
+ * for each one. The choices themselves are in [FilterSheet], so the list keeps its room.
+ */
 @Composable
-private fun QuestionsSectionHeader(
-    shownCount: Int,
-    totalCount: Int,
-    hasActiveFilters: Boolean,
-    onClearFilters: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.questions),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
-            Pill(
-                text = if (hasActiveFilters) "$shownCount / $totalCount" else totalCount.toString(),
-                container = MaterialTheme.colorScheme.surfaceContainerHighest,
-                content = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        if (hasActiveFilters) {
-            TextButton(
-                onClick = onClearFilters,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-            ) {
+private fun FilterSummary(state: TopicState, onOpen: () -> Unit, onIntent: (TopicIntent) -> Unit) {
+    val hasFilters = state.tracks.isNotEmpty() || state.hasLevels
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.clear_filters),
-                    style = MaterialTheme.typography.labelMedium,
+                    stringResource(R.string.questions),
+                    Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleMedium,
                 )
+                Text(
+                    stringResource(R.string.shown_of_total, state.shownQuestions.size, state.questions.size),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (hasFilters) {
+                val active = state.activeFilters
+                val description = if (active == 0) stringResource(R.string.filters)
+                else pluralStringResource(R.plurals.filters_on, active, active)
+                OutlinedButton(
+                    onClick = onOpen,
+                    modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = description },
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),
+                ) {
+                    Icon(painterResource(R.drawable.ic_filter), null, Modifier.size(18.dp))
+                    Spacer(Modifier.size(8.dp))
+                    Text(stringResource(R.string.filters), color = MaterialTheme.colorScheme.onSurface)
+                    if (active > 0) {
+                        Spacer(Modifier.size(8.dp))
+                        Box(
+                            Modifier.heightIn(min = 20.dp).background(MaterialTheme.colorScheme.primary, CircleShape)
+                                .padding(horizontal = 6.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                active.toString(),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (state.activeFilters > 0) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                state.track?.let { track ->
+                    ActiveFilterChip(Tracks.label(track)) { onIntent(TopicIntent.TrackChanged(null)) }
+                }
+                Level.entries.filter { it in state.levels }.forEach { level ->
+                    ActiveFilterChip(stringResource(level.label())) { onIntent(TopicIntent.LevelToggled(level)) }
+                }
+                TextButton(onClick = { onIntent(TopicIntent.FiltersCleared) }, Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.clear_all))
+                }
             }
         }
     }
 }
 
 @Composable
-private fun LevelFilter(selected: Level?, onSelect: (Level?) -> Unit) {
-    val description = stringResource(R.string.filter_by_level)
-    ChipRow(
-        options = listOf<Level?>(null) + Level.entries,
-        selected = selected,
-        label = { stringResource(it?.label() ?: R.string.all_levels) },
-        onSelect = onSelect,
-        modifier = Modifier.semantics { contentDescription = description },
+private fun ActiveFilterChip(label: String, onRemove: () -> Unit) {
+    val description = stringResource(R.string.remove_filter, label)
+    InputChip(
+        selected = true,
+        onClick = onRemove,
+        label = { Text(label) },
+        trailingIcon = { Icon(painterResource(R.drawable.ic_close), null, Modifier.size(16.dp)) },
+        shape = CircleShape,
+        colors = InputChipDefaults.inputChipColors(
+            selectedContainerColor = DroidTheme.colors.goodContainer,
+            selectedLabelColor = DroidTheme.colors.onGoodContainer,
+            selectedTrailingIconColor = DroidTheme.colors.onGoodContainer,
+        ),
+        border = null,
+        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = description },
     )
+}
+
+/**
+ * The track as one choice and the levels as any number, each with how many questions it
+ * would show, so a tap never empties the list by surprise. Levels with none are disabled.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FilterSheet(state: TopicState, onIntent: (TopicIntent) -> Unit, onDismiss: () -> Unit) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Column(
+            Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp).navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(
+                stringResource(R.string.filter_questions),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+            )
+            if (state.tracks.isNotEmpty()) {
+                Eyebrow(stringResource(R.string.track))
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    color = MaterialTheme.colorScheme.surface,
+                ) {
+                    Column(Modifier.selectableGroup()) {
+                        val options = listOf<String?>(null) + state.tracks
+                        options.forEachIndexed { index, track ->
+                            val on = track == state.track
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .selectable(on, role = Role.RadioButton) { onIntent(TopicIntent.TrackChanged(track)) }
+                                    .heightIn(min = 52.dp)
+                                    .padding(horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(selected = on, onClick = null)
+                                Text(
+                                    if (track == null) stringResource(R.string.all_tracks) else Tracks.label(track),
+                                    Modifier.weight(1f).padding(horizontal = 12.dp),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                                Text(
+                                    state.countForTrack(track).toString(),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                            if (index < options.lastIndex) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            }
+                        }
+                    }
+                }
+            }
+            if (state.hasLevels) {
+                Eyebrow(stringResource(R.string.level_pick_any))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Level.entries.forEach { level ->
+                        val on = level in state.levels
+                        val count = state.countForLevel(level)
+                        val enabled = on || count > 0
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (on) DroidTheme.colors.goodContainer else MaterialTheme.colorScheme.surface,
+                            contentColor = when {
+                                on -> DroidTheme.colors.onGoodContainer
+                                enabled -> MaterialTheme.colorScheme.onSurface
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            border = BorderStroke(
+                                if (on) 2.dp else 1.dp,
+                                if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            ),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Column(
+                                Modifier
+                                    .toggleable(on, enabled = enabled, role = Role.Checkbox) {
+                                        onIntent(TopicIntent.LevelToggled(level))
+                                    }
+                                    .heightIn(min = 64.dp)
+                                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (on) {
+                                        Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp))
+                                        Spacer(Modifier.size(4.dp))
+                                    }
+                                    Text(stringResource(level.label()), style = MaterialTheme.typography.labelLarge)
+                                }
+                                Text(
+                                    pluralStringResource(R.plurals.question_count, count, count),
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            val shown = state.shownQuestions.size
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 4.dp)) {
+                SecondaryButton(
+                    stringResource(R.string.clear_all),
+                    { onIntent(TopicIntent.FiltersCleared) },
+                    Modifier.weight(1f),
+                )
+                PrimaryButton(
+                    if (shown == 0) stringResource(R.string.no_questions_match)
+                    else pluralStringResource(R.plurals.show_questions, shown, shown),
+                    onDismiss,
+                    Modifier.weight(2f),
+                )
+            }
+        }
+    }
 }
 
 @Preview(showBackground = true)

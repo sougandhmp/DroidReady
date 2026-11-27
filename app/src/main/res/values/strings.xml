@@ -172,9 +172,6 @@
     <string name="daily_reminder">Daily reminder</string>
     <string name="daily_reminder_hint">Every day around 7:30 pm</string>
     <string name="reminder_blocked">Notifications are off. Tap to allow them.</string>
-    <string name="dark_theme">Dark theme</string>
-    <string name="dark_theme_hint">Easier on the eyes at night</string>
-    <string name="dark_theme_following">Following your phone until you change it</string>
     <string name="wifi_only">Update on Wi-Fi only</string>
     <string name="wifi_only_hint">New questions download on Wi-Fi</string>
 
@@ -272,8 +269,6 @@
 
     <string name="show_all_details">Show all details</string>
     <string name="show_all_details_hint">Open why, mistakes and follow-ups with each answer</string>
-    <string name="size_largest">Largest</string>
-    <string name="text_size_hint">Also follows your phone’s font size setting.</string>
     <string name="welcome_to_app">Welcome to DroidReady</string>
     <string name="lets_get_ready">Let’s get you ready.</string>
     <plurals name="start_topic">
@@ -298,4 +293,73 @@
     <string name="widget_streak_description">Your streak, with a shortcut to Daily 5</string>
     <string name="widget_no_streak">Start a streak</string>
     <string name="widget_daily">Open Daily 5</string>
+
+    <!-- Study notes: sections, resume and the read-aloud player -->
+    <string name="jump_to_section">Jump to section</string>
+    <string name="you_are_here">You are here</string>
+    <string name="reading_progress">Reading progress</string>
+    <string name="resume_reading">Pick up where you left off</string>
+    <string name="resume_short">Resume</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="reading_aloud">Reading aloud</string>
+    <string name="reading_section">Reading · %1$s</string>
+    <string name="reading_speed">Reading speed %1$s. Tap to change</string>
+    <string name="previous_section">Previous section</string>
+    <string name="next_section">Next section</string>
+    <string name="pause">Pause</string>
+    <string name="resume_reading_aloud">Resume reading</string>
+    <string name="speech_phone_short">Phone</string>
+    <string name="questions_on_topic">Questions on this topic</string>
+
+    <!-- Theme choice -->
+    <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system_hint">Follows your phone’s dark theme setting.</string>
+    <string name="theme_light_hint">Always light.</string>
+    <string name="theme_dark_hint">Always dark. Easier on the eyes at night.</string>
+    <string name="text_size_same_in_notes">Also follows your phone’s font size setting. The notes’ Aa menu uses the same sizes.</string>
+    <string name="speech_phone_hint">“Phone” uses your phone’s text-to-speech setting.</string>
+
+    <!-- Review -->
+    <plurals name="to_review">
+        <item quantity="one">%d to review</item>
+        <item quantity="other">%d to review</item>
+    </plurals>
+    <string name="to_review_detail">Questions you marked Still learning</string>
+
+    <!-- Practice results -->
+    <string name="quiz_finished">Quiz finished</string>
+    <string name="score_saved">Your score is saved to your progress.</string>
+    <string name="your_answers">Your answers</string>
+    <string name="answer_correct">Correct</string>
+    <string name="answer_wrong">Wrong</string>
+    <string name="show_explanation">Show why</string>
+    <string name="hide_explanation">Hide</string>
+    <string name="weak_topics">Weak topics</string>
+    <string name="weak_topics_body">You missed questions in these topics. A short round on them helps most.</string>
+    <string name="practise_topic">Practise %1$s</string>
+
+    <!-- Topic: question filters -->
+    <string name="filters">Filters</string>
+    <plurals name="filters_on">
+        <item quantity="one">Filters, %d on</item>
+        <item quantity="other">Filters, %d on</item>
+    </plurals>
+    <string name="shown_of_total">%1$d of %2$d questions</string>
+    <string name="remove_filter">Remove %1$s filter</string>
+    <string name="clear_all">Clear all</string>
+    <string name="filter_questions">Filter questions</string>
+    <string name="track">Track</string>
+    <string name="level_pick_any">Level · pick any</string>
+    <plurals name="question_count">
+        <item quantity="one">%d question</item>
+        <item quantity="other">%d questions</item>
+    </plurals>
+    <plurals name="show_questions">
+        <item quantity="one">Show %d question</item>
+        <item quantity="other">Show %d questions</item>
+    </plurals>
+    <string name="no_questions_match">No questions match</string>
 </resources>

@@ -1,5 +1,14 @@
 package com.smp.droidready.presentation.quiz
 
+import com.smp.droidready.presentation.components.TrackFilter
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.key
 import com.smp.droidready.presentation.components.centered
@@ -55,9 +64,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.smp.droidready.R
 
-/** A multiple-choice quiz. */
+/**
+ * A multiple-choice quiz. [onPracticeTopic] starts a quiz on one topic from the results,
+ * which is plain navigation.
+ */
 @Composable
-fun QuizScreen(state: QuizState, onIntent: (QuizIntent) -> Unit) {
+fun QuizScreen(
+    state: QuizState,
+    onIntent: (QuizIntent) -> Unit,
+    onPracticeTopic: (String) -> Unit = {},
+) {
     val total = state.deck.size
     val close = { onIntent(QuizIntent.CloseClicked) }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -76,12 +92,20 @@ fun QuizScreen(state: QuizState, onIntent: (QuizIntent) -> Unit) {
                 )
             }
         }
+        if (state.canFilter && !state.finished) {
+            TrackFilter(
+                tracks = state.tracks,
+                selected = state.track,
+                onSelect = { onIntent(QuizIntent.TrackChanged(it)) },
+                modifier = Modifier.centered().padding(horizontal = 16.dp),
+            )
+        }
         val question = state.question
         when {
             state.finished -> Results(
-                score = state.score,
-                total = total,
+                state = state,
                 onAgain = { onIntent(QuizIntent.PracticeAgain) },
+                onPracticeTopic = onPracticeTopic,
                 onDone = close,
             )
 
@@ -358,15 +382,154 @@ private fun BottomBar(
 }
 
 @Composable
-private fun Results(score: Int, total: Int, onAgain: () -> Unit, onDone: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().centered().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
+private fun Results(
+    state: QuizState,
+    onAgain: () -> Unit,
+    onPracticeTopic: (String) -> Unit,
+    onDone: () -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(setOf<Int>()) }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("$score/$total", style = MaterialTheme.typography.displaySmall)
-        Text(stringResource(R.string.quiz_result), textAlign = TextAlign.Center)
-        PrimaryButton(stringResource(R.string.practice_again), onAgain, Modifier.fillMaxWidth())
-        SecondaryButton(stringResource(R.string.done), onDone, Modifier.fillMaxWidth())
+        item {
+            Row(
+                Modifier.centered(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(88.dp).background(DroidTheme.colors.goodContainer, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "${state.score}/${state.deck.size}",
+                        color = DroidTheme.colors.onGoodContainer,
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        stringResource(R.string.quiz_finished),
+                        Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Text(
+                        stringResource(R.string.score_saved),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+        item {
+            Eyebrow(stringResource(R.string.your_answers), Modifier.centered().semantics { heading() })
+        }
+        itemsIndexed(state.deck, key = { _, q -> q.id }) { index, question ->
+            val correct = state.answers.getOrNull(index) ?: false
+            val expanded = index in open
+            AnswerRow(
+                question = question,
+                topic = state.topicTitles[question.topicId].orEmpty(),
+                correct = correct,
+                expanded = expanded,
+                onToggle = { open = if (expanded) open - index else open + index },
+                modifier = Modifier.centered(),
+            )
+        }
+        val missed = state.missedTopics
+        if (missed.isNotEmpty()) {
+            item {
+                Surface(
+                    color = DroidTheme.colors.warnContainer,
+                    contentColor = DroidTheme.colors.onWarnContainer,
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.centered(),
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Eyebrow(stringResource(R.string.weak_topics), color = DroidTheme.colors.onWarnContainer)
+                        Text(stringResource(R.string.weak_topics_body), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            missed.joinToString(" · ") { state.topicTitles[it].orEmpty() },
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+            }
+        }
+        item {
+            Column(Modifier.centered().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // A topic quiz already is the topic; Daily 5 can narrow to the weakest one.
+                val weakest = missed.firstOrNull()?.takeIf { state.isDaily }
+                if (weakest != null) {
+                    PrimaryButton(
+                        stringResource(R.string.practise_topic, state.topicTitles[weakest].orEmpty()),
+                        { onPracticeTopic(weakest) },
+                        Modifier.fillMaxWidth(),
+                    )
+                    SecondaryButton(stringResource(R.string.practice_again), onAgain, Modifier.fillMaxWidth())
+                } else {
+                    PrimaryButton(stringResource(R.string.practice_again), onAgain, Modifier.fillMaxWidth())
+                }
+                SecondaryButton(stringResource(R.string.done), onDone, Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+/** One answered question: right or wrong, and why, for the wrong ones. */
+@Composable
+private fun AnswerRow(
+    question: QuizQuestion,
+    topic: String,
+    correct: Boolean,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DroidTheme.colors
+    val verdict = stringResource(if (correct) R.string.answer_correct else R.string.answer_wrong)
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier,
+    ) {
+        Column(Modifier.padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(
+                    Modifier
+                        .size(28.dp)
+                        .background(if (correct) MaterialTheme.colorScheme.primary else colors.warnContainer, CircleShape)
+                        .semantics { contentDescription = verdict },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        if (correct) "✓" else "✕",
+                        color = if (correct) MaterialTheme.colorScheme.onPrimary else colors.onWarnContainer,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    MarkdownText(question.question, style = MaterialTheme.typography.titleSmall)
+                    Text(topic, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
+                if (!correct) {
+                    TextButton(onClick = onToggle, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(if (expanded) R.string.hide_explanation else R.string.show_explanation))
+                    }
+                }
+            }
+            if (!correct && expanded) {
+                MarkdownText(
+                    question.explanation,
+                    Modifier.padding(start = 40.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
     }
 }

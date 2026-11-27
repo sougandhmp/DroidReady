@@ -49,6 +49,12 @@ class SetTopicDoneUseCase @Inject constructor(private val repository: StudyRepos
     suspend operator fun invoke(id: String, done: Boolean) = repository.setTopicDone(id, done)
 }
 
+/** Saves where the user is in a topic's notes, so the reader can offer to resume there. */
+class SaveReadingPositionUseCase @Inject constructor(private val repository: StudyRepository) {
+    suspend operator fun invoke(topicId: String, block: Int) =
+        repository.setReadingPosition(topicId, block.coerceAtLeast(0))
+}
+
 class SetChecklistItemUseCase @Inject constructor(private val repository: StudyRepository) {
     suspend operator fun invoke(topicId: String, text: String, checked: Boolean) =
         repository.setItemChecked(key(topicId, text), checked)

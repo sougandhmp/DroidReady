@@ -1,5 +1,6 @@
 package com.smp.droidready.presentation.question
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -55,24 +56,35 @@ fun SwipeToRate(
         // Drag offsets follow the screen, but graphicsLayer does too, in either direction.
         val towardsKnown = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
         var offset by remember(questionId) { mutableFloatStateOf(0f) }
+        // A tick as the drag reaches the distance that counts, so letting go is never a surprise.
+        var pastThreshold by remember(questionId) { mutableStateOf(false) }
         Box(
             Modifier
                 .fillMaxSize()
                 .draggable(
                     orientation = Orientation.Horizontal,
-                    state = rememberDraggableState { offset += it },
+                    state = rememberDraggableState {
+                        offset += it
+                        val past = kotlin.math.abs(offset) >= width * COMMIT_FRACTION
+                        if (past && !pastThreshold) {
+                            haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                        }
+                        pastThreshold = past
+                    },
                     onDragStopped = { velocity ->
                         val needed = width * COMMIT_FRACTION
                         val far = kotlin.math.abs(offset) >= needed
                         val flicked = kotlin.math.abs(offset) >= needed / 2 &&
                             kotlin.math.abs(velocity) >= flick && velocity * offset > 0
                         if (far || flicked) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                             val known = offset * towardsKnown > 0
                             offset = 0f
+                            pastThreshold = false
                             onRate(known)
                         } else {
                             offset = 0f
+                            pastThreshold = false
                         }
                     },
                 )

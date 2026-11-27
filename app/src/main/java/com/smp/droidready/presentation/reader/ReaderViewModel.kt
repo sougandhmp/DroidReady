@@ -1,6 +1,8 @@
 package com.smp.droidready.presentation.reader
 
+import com.smp.droidready.domain.model.Question
 import com.smp.droidready.domain.model.SpeechSettings
+import com.smp.droidready.domain.model.SpeechSpeed
 import com.smp.droidready.domain.repository.Narration
 import com.smp.droidready.domain.repository.Narrator
 import dagger.assisted.Assisted
@@ -19,9 +21,11 @@ import com.smp.droidready.domain.usecase.ObserveProgressUseCase
 import com.smp.droidready.domain.usecase.ObserveSettingsUseCase
 import com.smp.droidready.domain.usecase.ObserveSyncStatusUseCase
 import com.smp.droidready.domain.usecase.OpenTopicUseCase
+import com.smp.droidready.domain.usecase.SaveReadingPositionUseCase
 import com.smp.droidready.domain.usecase.SetChecklistItemUseCase
 import com.smp.droidready.domain.usecase.SetTopicDoneUseCase
 import com.smp.droidready.domain.usecase.SyncContentUseCase
+import com.smp.droidready.domain.usecase.UpdateSpeechUseCase
 import com.smp.droidready.domain.usecase.UpdateTextSizeUseCase
 import com.smp.droidready.presentation.ContentStatus
 import com.smp.droidready.presentation.mvi.MviViewModel
@@ -43,7 +47,21 @@ data class ReaderState(
     val readingItem: Int? = null,
     /** The block to open at, for a search result. */
     val startAt: Int = 0,
+    /** Where reading aloud was paused, as a reader item. The player stays open meanwhile. */
+    val pausedAt: Int? = null,
+    /** The reading speed, shown on the player. */
+    val speed: SpeechSpeed = SpeechSpeed.PhoneDefault,
+    /** A block to offer to go back to, where the user stopped reading last time. */
+    val resumeBlock: Int? = null,
+    /** The topic's questions, shown beside the notes when the window is wide. */
+    val questions: List<Question> = emptyList(),
+    val mastered: Set<String> = emptySet(),
+    val learning: Set<String> = emptySet(),
+    val hasQuiz: Boolean = false,
 ) {
+    /** The player shows while reading, and while paused. */
+    val playerShown: Boolean get() = reading || pausedAt != null
+
     fun isChecked(text: String) =
         SetChecklistItemUseCase.key(topic?.id.orEmpty(), text) in checkedItems
 }
@@ -55,6 +73,16 @@ sealed interface ReaderIntent {
     /** Starts reading aloud at the item in view, or stops. */
     data class ReadAloudClicked(val fromItem: Int) : ReaderIntent
     data object StopReading : ReaderIntent
+    data object PauseClicked : ReaderIntent
+    data object ResumeClicked : ReaderIntent
+    /** Reads from the next or previous section. */
+    data class SkipSection(val forward: Boolean) : ReaderIntent
+    /** Moves to the next reading speed. */
+    data object SpeedClicked : ReaderIntent
+    /** The block now at the top of the screen, once scrolling settles. */
+    data class PositionChanged(val block: Int) : ReaderIntent
+    /** The offer to resume was taken or turned down. */
+    data object ResumeDismissed : ReaderIntent
     data object NextClicked : ReaderIntent
     data object BackClicked : ReaderIntent
     data object Retry : ReaderIntent
@@ -77,6 +105,8 @@ class ReaderViewModel @AssistedInject constructor(
     private val setTopicDone: SetTopicDoneUseCase,
     private val updateTextSize: UpdateTextSizeUseCase,
     private val openTopic: OpenTopicUseCase,
+    private val saveReadingPosition: SaveReadingPositionUseCase,
+    private val updateSpeech: UpdateSpeechUseCase,
     private val syncContent: SyncContentUseCase,
     private val narrator: Narrator,
     @param:DefaultDispatcher private val dispatcher: CoroutineDispatcher,
@@ -85,6 +115,10 @@ class ReaderViewModel @AssistedInject constructor(
 ) {
     private val topicId: String = key.topicId
     private var voice = SpeechSettings()
+    private var offeredResume = false
+    private var savedBlock: Int? = null
+    /** Where the current reading started, for a pause before the first passage is known. */
+    private var lastStart = 0
 
     init {
         viewModelScope.launch {
@@ -98,8 +132,16 @@ class ReaderViewModel @AssistedInject constructor(
                         ?: withContext(dispatcher) { MarkdownParser.parseNotes(notes) }
                     parsed = notes to blocks
                     voice = settings.speech
+                    // Offered once, when the notes open at the start rather than at a search result.
+                    val resume = if (!offeredResume && blocks.isNotEmpty()) {
+                        offeredResume = true
+                        progress.readingPositions[topicId]
+                            ?.takeIf { key.block == 0 && it > 0 && it < blocks.size }
+                    } else {
+                        current.resumeBlock
+                    }
                     // New notes move the items about, so a reading can't carry on.
-                    if (current.blocks.isNotEmpty() && blocks != current.blocks) narrator.stop()
+                    if (current.blocks.isNotEmpty() && blocks != current.blocks) stopReading()
                     reduce {
                         copy(
                             status = status.copy(loaded = true),
@@ -109,6 +151,12 @@ class ReaderViewModel @AssistedInject constructor(
                             done = topicId in progress.doneTopics,
                             checkedItems = progress.checkedItems,
                             textSize = settings.textSize,
+                            speed = settings.speech.speed,
+                            resumeBlock = resume,
+                            questions = content.questionsFor(topicId),
+                            mastered = progress.mastered,
+                            learning = progress.learning,
+                            hasQuiz = content.quiz.any { it.topicId == topicId },
                         )
                     }
                 }
@@ -138,13 +186,39 @@ class ReaderViewModel @AssistedInject constructor(
                 setTopicDone(topicId, intent.done)
             }
             is ReaderIntent.TextSizeChanged -> viewModelScope.launch { updateTextSize(intent.size) }
-            is ReaderIntent.ReadAloudClicked -> if (current.reading) {
-                narrator.stop()
+            is ReaderIntent.ReadAloudClicked -> if (current.playerShown) {
+                stopReading()
             } else {
-                val items = buildReaderItems(current.blocks)
-                narrator.read(passagesFrom(items, intent.fromItem, voice.announceCode), voice)
+                readFrom(intent.fromItem)
             }
-            ReaderIntent.StopReading -> narrator.stop()
+            ReaderIntent.StopReading -> stopReading()
+            ReaderIntent.PauseClicked -> if (current.reading) {
+                val at = current.readingItem ?: lastStart
+                reduce { copy(pausedAt = at) }
+                narrator.stop()
+            }
+            ReaderIntent.ResumeClicked -> current.pausedAt?.let(::readFrom)
+            is ReaderIntent.SkipSection -> {
+                val from = current.readingItem ?: current.pausedAt ?: return
+                val sections = sectionsOf(buildReaderItems(current.blocks))
+                adjacentSection(sections, from, intent.forward)?.let(::readFrom)
+            }
+            ReaderIntent.SpeedClicked -> {
+                val speeds = SpeechSpeed.entries
+                voice = voice.copy(speed = speeds[(speeds.indexOf(voice.speed) + 1) % speeds.size])
+                val restartAt = current.readingItem.takeIf { current.reading }
+                reduce { copy(speed = voice.speed) }
+                viewModelScope.launch { updateSpeech(voice) }
+                // The new speed starts with the passage being read.
+                restartAt?.let(::readFrom)
+            }
+            is ReaderIntent.PositionChanged -> {
+                // While the offer shows, the list sits at the top and must not overwrite it.
+                if (current.resumeBlock != null || intent.block == savedBlock) return
+                savedBlock = intent.block
+                viewModelScope.launch { saveReadingPosition(topicId, intent.block) }
+            }
+            ReaderIntent.ResumeDismissed -> reduce { copy(resumeBlock = null) }
             ReaderIntent.NextClicked -> {
                 val next = current.nextTopic ?: return
                 viewModelScope.launch {
@@ -155,6 +229,18 @@ class ReaderViewModel @AssistedInject constructor(
             ReaderIntent.BackClicked -> send(ReaderEffect.Close)
             ReaderIntent.Retry -> viewModelScope.launch { syncContent(requested = true) }
         }
+    }
+
+    private fun readFrom(item: Int) {
+        lastStart = item
+        reduce { copy(pausedAt = null) }
+        val items = buildReaderItems(current.blocks)
+        narrator.read(passagesFrom(items, item, voice.announceCode), voice)
+    }
+
+    private fun stopReading() {
+        reduce { copy(pausedAt = null) }
+        narrator.stop()
     }
 
     override fun onCleared() {

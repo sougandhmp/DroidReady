@@ -104,7 +104,6 @@ private enum class Tab(val key: TabKey?, @param:StringRes val label: Int, @param
 @Composable
 fun DroidReadyRoot(
     settings: Settings?,
-    darkTheme: Boolean,
     requestedQuestion: String? = null,
     onQuestionOpened: () -> Unit = {},
     requestedDailyQuiz: Boolean = false,
@@ -118,7 +117,7 @@ fun DroidReadyRoot(
             Welcome(onFinished = { welcoming = false })
         } else {
             AppNavigation(
-                darkTheme, requestedQuestion, onQuestionOpened,
+                requestedQuestion, onQuestionOpened,
                 requestedDailyQuiz, onDailyQuizOpened,
             )
         }
@@ -155,7 +154,6 @@ private fun <State, Intent, Effect> Mvi(
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 private fun AppNavigation(
-    darkTheme: Boolean,
     requestedQuestion: String?,
     onQuestionOpened: () -> Unit,
     requestedDailyQuiz: Boolean,
@@ -198,7 +196,6 @@ private fun AppNavigation(
     // Navigation 3 keeps each screen's content, so a plain value passed to it would stay as
     // it was when the screen was added. Screens read these states as they draw.
     val screenValues = ScreenValues(
-        darkTheme = rememberUpdatedState(darkTheme),
         twoPanes = rememberUpdatedState(twoPanes),
         chosenQuestion = rememberUpdatedState(chosenQuestion),
     )
@@ -281,7 +278,6 @@ private fun AppNavigation(
 
 /** What screens need that can change while they are open. */
 private class ScreenValues(
-    val darkTheme: State<Boolean>,
     val twoPanes: State<Boolean>,
     /** The question showing beside a list, if any. */
     val chosenQuestion: State<String?>,
@@ -311,7 +307,9 @@ private fun screens(
                     navigator.openQuestion(QuestionKey(it.id, standalone = true))
                 HomeEffect.OpenProfile -> navigator.selectTab(ProfileKey)
             }
-        }) { state, onIntent -> HomeScreen(state, onIntent) }
+        }) { state, onIntent ->
+            HomeScreen(state, onIntent, onReview = { navigator.selectTab(SavedKey) })
+        }
     }
 
     entry<TopicsKey>(clazzContentKey = contentKey) {
@@ -344,7 +342,7 @@ private fun screens(
                 ProfileEffect.OpenFeedback -> openLink(ProblemReport.NEW_ISSUE)
                 ProfileEffect.ReadAloudUnavailable -> readAloudUnavailable()
             }
-        }) { state, onIntent -> ProfileScreen(state, values.darkTheme.value, onIntent) }
+        }) { state, onIntent -> ProfileScreen(state, onIntent) }
     }
 
     entry<TopicKey>(
@@ -357,7 +355,9 @@ private fun screens(
         Mvi(viewModel, onEffect = {
             when (it) {
                 is TopicEffect.OpenQuestion ->
-                    navigator.openQuestion(QuestionKey(it.id, it.level, it.track))
+                    navigator.openQuestion(
+                        QuestionKey(it.id, it.level, it.track, levels = it.levels.sortedBy { l -> l.ordinal })
+                    )
                 is TopicEffect.OpenQuiz ->
                     navigator.open(QuizKey(it.topicId, it.track, System.nanoTime()))
                 is TopicEffect.OpenNotes -> navigator.open(ReaderKey(it.topicId))
@@ -399,7 +399,11 @@ private fun screens(
                 QuizEffect.Close -> navigator.close(key)
                 is QuizEffect.OpenLink -> openLink(it.url)
             }
-        }) { state, onIntent -> QuizScreen(state, onIntent) }
+        }) { state, onIntent ->
+            QuizScreen(state, onIntent, onPracticeTopic = { topicId ->
+                navigator.open(QuizKey(topicId, visit = System.nanoTime()))
+            })
+        }
     }
 
     entry<ReaderKey>(clazzContentKey = contentKey) { key ->
@@ -412,7 +416,14 @@ private fun screens(
                 ReaderEffect.ReadAloudUnavailable -> readAloudUnavailable()
                 ReaderEffect.Close -> navigator.close(key)
             }
-        }) { state, onIntent -> ReaderScreen(state, onIntent) }
+        }) { state, onIntent ->
+            ReaderScreen(
+                state,
+                onIntent,
+                onQuestionClick = { navigator.openQuestion(QuestionKey(it, standalone = true)) },
+                onPractice = { navigator.open(QuizKey(key.topicId, visit = System.nanoTime())) },
+            )
+        }
     }
 }
 

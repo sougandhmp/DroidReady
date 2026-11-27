@@ -110,7 +110,7 @@ class QuestionViewModel @AssistedInject constructor(
         },
     )
 ) {
-    private val level = key.level
+    private val levels: Set<Level> = key.levels.toSet().ifEmpty { setOfNotNull(key.level) }
     private val track = key.track
     private var content = StudyContent()
     private var bookmarks = emptySet<String>()
@@ -216,7 +216,7 @@ class QuestionViewModel @AssistedInject constructor(
     private fun list(): List<Question> {
         val question = content.questions.firstOrNull { it.id == currentId } ?: return emptyList()
         return content.questionsFor(question.topicId)
-            .filter { (level == null || it.level == level) && Tracks.matches(it, track) }
+            .filter { (levels.isEmpty() || it.level in levels) && Tracks.matches(it, track) }
             .ifEmpty { listOf(question) }
     }
 

@@ -1,5 +1,7 @@
 package com.smp.droidready.presentation.components
 
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.smp.droidready.domain.model.Level
@@ -34,7 +36,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -215,6 +216,8 @@ fun QuestionCard(
     modifier: Modifier = Modifier,
     overline: String? = null,
     learned: Boolean = false,
+    /** Marked "Still learning": shown with an orange dot, so what needs review stands out. */
+    learning: Boolean = false,
     /** Marks the question showing beside this list. */
     chosen: Boolean = false,
 ) {
@@ -244,6 +247,15 @@ fun QuestionCard(
                 MarkdownText(question.text, style = MaterialTheme.typography.titleSmall)
                 // Lists that mix topics stay compact, as in the design.
                 if (overline == null) question.level?.let { LevelPill(it) }
+            }
+            if (learning && !learned) {
+                val label = stringResource(R.string.still_learning)
+                Box(
+                    Modifier.size(28.dp).semantics { contentDescription = label },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.size(12.dp).background(DroidTheme.colors.warn, CircleShape))
+                }
             }
             if (learned) {
                 Box(
@@ -278,8 +290,7 @@ fun EmptyContent(status: ContentStatus, onRetry: () -> Unit, modifier: Modifier 
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (status.busy) {
-            CircularProgressIndicator()
-            Text(stringResource(R.string.downloading))
+            LoadingPlaceholders()
         } else {
             Text(
                 status.error?.message() ?: stringResource(R.string.no_content),
@@ -287,6 +298,33 @@ fun EmptyContent(status: ContentStatus, onRetry: () -> Unit, modifier: Modifier 
             )
             PrimaryButton(stringResource(R.string.retry), onRetry)
         }
+    }
+}
+
+/**
+ * Grey shapes where the cards will be, with a slim bar, while content downloads. They
+ * don't pulse, so nothing moves for people who turned animations off.
+ */
+@Composable
+fun LoadingPlaceholders(modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(16.dp)
+    val fill = DroidTheme.colors.track
+    val label = stringResource(R.string.downloading)
+    Column(
+        modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = label },
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        LinearProgressIndicator(Modifier.fillMaxWidth(), trackColor = fill)
+        Box(Modifier.fillMaxWidth(0.6f).height(28.dp).background(fill, shape))
+        Box(Modifier.fillMaxWidth().height(120.dp).background(fill, shape))
+        repeat(3) { Box(Modifier.fillMaxWidth().height(72.dp).background(fill, shape)) }
+        Text(
+            label,
+            Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
