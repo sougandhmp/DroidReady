@@ -93,5 +93,8 @@ and keep the exported schemas in `app/schemas`. Don't use destructive migration.
 ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest   # uninstalls the app afterwards
 ```
 
+Coverage: `./gradlew :app:koverHtmlReportDebug` (or `koverLogDebug`). Coding rules, the
+90% coverage goal and what coverage leaves out are in `CLAUDE.md` and `app/build.gradle.kts`.
+
 The content address defaults to GitHub Pages. Override it with
 `-PcontentBaseUrl=https://example.com/path/`.

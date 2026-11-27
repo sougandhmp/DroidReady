@@ -56,9 +56,9 @@ data class QuestionState(
             }
         }
 
-    /** The common mistake starts open, unless the user wants everything open. */
+    /** Every section starts closed, unless the user wants everything open. */
     val openDetails: Set<Detail>
-        get() = chosenDetails ?: if (showAllDetails) Detail.entries.toSet() else setOf(Detail.Mistake)
+        get() = chosenDetails ?: if (showAllDetails) Detail.entries.toSet() else emptySet()
 
     val allOpen: Boolean get() = openDetails.containsAll(details)
 }

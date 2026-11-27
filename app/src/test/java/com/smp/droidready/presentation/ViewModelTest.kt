@@ -104,14 +104,14 @@ class ViewModelTest {
     )
 
     @Test
-    fun theMistakeStartsOpenUnlessTheSettingOpensEverything() = runTest {
+    fun detailsStartClosedUnlessTheSettingOpensEverything() = runTest {
         content.content.value = sampleContent.copy(
             questions = sampleContent.questions.map {
                 it.copy(whyAsked = "Why.", commonMistake = "Slip.", followUp = "Next?")
             }
         )
         val viewModel = question()
-        assertEquals(setOf(Detail.Mistake), viewModel.state.value.openDetails)
+        assertEquals(emptySet<Detail>(), viewModel.state.value.openDetails)
         assertFalse(viewModel.state.value.allOpen)
 
         viewModel.onIntent(QuestionIntent.ToggleAllDetails)
@@ -132,7 +132,7 @@ class ViewModelTest {
         assertEquals(viewModel.state.value.openDetails, question(saved).state.value.openDetails)
 
         viewModel.onIntent(QuestionIntent.Rate(true))
-        assertEquals(setOf(Detail.Mistake), viewModel.state.value.openDetails)
+        assertEquals(emptySet<Detail>(), viewModel.state.value.openDetails)
     }
 
     @Test

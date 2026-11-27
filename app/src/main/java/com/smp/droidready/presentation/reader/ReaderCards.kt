@@ -158,7 +158,7 @@ fun CommonMistakeCard(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    var open by rememberSaveable { mutableStateOf(true) }
+    var open by rememberSaveable { mutableStateOf(false) }
     val colors = DroidTheme.colors
     DroidCard(
         modifier = modifier.fillMaxWidth().animateContentSize(),
@@ -202,7 +202,7 @@ fun FollowUpCard(
     text: String? = null,
     bullets: List<String> = emptyList(),
 ) {
-    var open by rememberSaveable { mutableStateOf(true) }
+    var open by rememberSaveable { mutableStateOf(false) }
     val colors = DroidTheme.colors
     DroidCard(
         modifier = modifier.fillMaxWidth().animateContentSize(),
