@@ -17,6 +17,8 @@ data class StudyProgress(
     val studyDays: Set<Long> = emptySet(),
     /** How many things were studied on each recent day. */
     val recentActivity: Map<Long, Int> = emptyMap(),
+    /** For each topic, the block of its notes that was at the top of the screen last time. */
+    val readingPositions: Map<String, Int> = emptyMap(),
     val quizAnswered: Int = 0,
     val quizCorrect: Int = 0,
 ) {

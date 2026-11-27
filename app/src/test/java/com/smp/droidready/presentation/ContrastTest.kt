@@ -90,6 +90,12 @@ class ContrastTest {
         add(control("progress on hero card", Mint, colors.heroTrack))
         add(control("search field edge", scheme.onSurfaceVariant, ground))
         add(control("chart bar for today", scheme.primary, card))
+        add(text("resume banner", scheme.onSecondaryContainer, scheme.secondaryContainer))
+        add(text("unselected theme segment", scheme.onSurface, colors.neutralContainer))
+        add(text("read-aloud speed", White, colors.hero))
+        add(control("play button icon", colors.hero, Mint))
+        add(control("still learning dot", colors.warn, card))
+        add(text("missed answer mark", colors.onWarnContainer, colors.warnContainer))
     }
 
     private fun failures(scheme: ColorScheme, colors: DroidColors) = pairs(scheme, colors)

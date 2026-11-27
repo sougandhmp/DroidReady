@@ -142,6 +142,9 @@ class FakeStudyRepository : StudyRepository {
     }
 
     override suspend fun setLastTopic(id: String) = progress.update { it.copy(lastTopic = id) }
+    override suspend fun setReadingPosition(topicId: String, block: Int) = progress.update {
+        it.copy(readingPositions = it.readingPositions + (topicId to block))
+    }
 }
 
 class FakeSettingsRepository : SettingsRepository {

@@ -1,5 +1,7 @@
 package com.smp.droidready.presentation.welcome
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
 import com.smp.droidready.presentation.components.centered
 import com.smp.droidready.presentation.components.CodeSurface
 import com.smp.droidready.presentation.components.LargeCardShape
@@ -115,11 +117,15 @@ private fun Brand() {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The launcher icon's mark, so the first screen matches what's on the home screen.
         Box(
-            Modifier.size(40.dp).background(Mint, RoundedCornerShape(12.dp)),
+            Modifier
+                .size(40.dp)
+                .background(Ink, RoundedCornerShape(12.dp))
+                .border(1.dp, NightBorder, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.ic_code), null, Modifier.size(22.dp), tint = Ink)
+            Image(painterResource(R.drawable.ic_prompt), null, Modifier.size(30.dp))
         }
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
     }

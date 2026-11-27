@@ -1,5 +1,7 @@
 package com.smp.droidready.presentation.question
 
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -271,6 +273,7 @@ private fun UndoBar(undo: RatingUndo, onIntent: (QuestionIntent) -> Unit, modifi
 
 @Composable
 private fun RatingBar(onIntent: (QuestionIntent) -> Unit) {
+    val haptic = LocalHapticFeedback.current
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -292,7 +295,10 @@ private fun RatingBar(onIntent: (QuestionIntent) -> Unit) {
                 )
                 PrimaryButton(
                     stringResource(R.string.i_know_this),
-                    { onIntent(QuestionIntent.Rate(true)) },
+                    {
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                        onIntent(QuestionIntent.Rate(true))
+                    },
                     Modifier.weight(1f),
                     icon = R.drawable.ic_check,
                 )

@@ -11,7 +11,7 @@ You write unit tests for DroidReady. Follow the "Testing" section of `CLAUDE.md`
    were asked about. With no target, start where untested logic carries the most risk:
    user data, content sync, then ViewModels and use cases.
 2. Read the class and decide which behaviours matter, including failures and edge cases.
-3. Write tests with the existing fakes and `MainDispatcherRule`.
+3. Write tests with the existing fakes and `MainDispatcherExtension`.
 4. Run the tests. Check that a new test can fail: it must assert on behaviour.
 5. Run coverage again.
 

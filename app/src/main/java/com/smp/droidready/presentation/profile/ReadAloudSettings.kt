@@ -1,9 +1,21 @@
 package com.smp.droidready.presentation.profile
 
+import com.smp.droidready.presentation.theme.DroidTheme
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.BorderStroke
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
@@ -23,7 +35,6 @@ import com.smp.droidready.domain.model.SpeechAccent
 import com.smp.droidready.domain.model.SpeechPitch
 import com.smp.droidready.domain.model.SpeechSettings
 import com.smp.droidready.domain.model.SpeechSpeed
-import com.smp.droidready.presentation.components.ChoiceChip
 import com.smp.droidready.presentation.components.DroidCard
 import com.smp.droidready.presentation.components.Eyebrow
 import com.smp.droidready.presentation.components.LargeCardShape
@@ -46,19 +57,22 @@ fun ReadAloudSection(state: ProfileState, onIntent: (ProfileIntent) -> Unit) {
             spacing = 8.dp,
         ) {
             Choice(
-                R.string.speech_speed, SpeechSpeed.entries, speech.speed,
-                label = { stringResource(it.label()) },
+                R.string.speech_speed, SpeechSpeed.entries, speech.speed, columns = 5,
+                label = { stringResource(it.shortLabel()) },
+                description = { stringResource(it.label()) },
             ) { change(speech.copy(speed = it)) }
             Choice(
-                R.string.speech_pitch, SpeechPitch.entries, speech.pitch,
-                label = { stringResource(it.label()) },
+                R.string.speech_pitch, SpeechPitch.entries, speech.pitch, columns = 3,
+                label = { stringResource(it.shortLabel()) },
+                description = { stringResource(it.label()) },
             ) { change(speech.copy(pitch = it)) }
             Choice(
-                R.string.speech_accent, SpeechAccent.entries, speech.accent,
+                R.string.speech_accent, SpeechAccent.entries, speech.accent, columns = 2,
                 label = { stringResource(it.label()) },
+                description = { stringResource(it.label()) },
             ) { change(speech.copy(accent = it)) }
             Text(
-                stringResource(R.string.speech_accent_hint),
+                stringResource(R.string.speech_phone_hint) + " " + stringResource(R.string.speech_accent_hint),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -86,23 +100,54 @@ fun ReadAloudSection(state: ProfileState, onIntent: (ProfileIntent) -> Unit) {
     }
 }
 
+/**
+ * Equal-width choices in rows of [columns], so a group never wraps unevenly. Short labels
+ * keep "Phone default" on one row; screen readers hear the full [description].
+ */
 @Composable
 private fun <T> Choice(
     title: Int,
     options: List<T>,
     selected: T,
+    columns: Int,
     label: @Composable (T) -> String,
+    description: @Composable (T) -> String,
     onSelect: (T) -> Unit,
 ) {
     val name = stringResource(title)
     Text(name, style = MaterialTheme.typography.bodyMedium)
-    // Wraps onto more lines, so that no choice is hidden off the side.
-    FlowRow(
-        Modifier.fillMaxWidth().semantics { contentDescription = name },
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Column(
+        Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = name },
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        options.forEach { option ->
-            ChoiceChip(label(option), option == selected) { onSelect(option) }
+        options.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { option ->
+                    val on = option == selected
+                    val spoken = description(option)
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (on) DroidTheme.colors.goodContainer else MaterialTheme.colorScheme.surfaceContainer,
+                        contentColor = if (on) DroidTheme.colors.onGoodContainer else MaterialTheme.colorScheme.onSurface,
+                        border = if (on) BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                        else BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Box(
+                            Modifier
+                                .selectable(on, role = Role.RadioButton) { onSelect(option) }
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = 4.dp)
+                                .semantics { contentDescription = spoken },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(label(option), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        }
+                    }
+                }
+                // Keeps a short last row the same widths as the rows above it.
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }
@@ -125,6 +170,12 @@ private fun SpeechSpeed.label(): Int = when (this) {
     SpeechSpeed.Fast -> R.string.speed_fast
     SpeechSpeed.Faster -> R.string.speed_faster
 }
+
+private fun SpeechSpeed.shortLabel(): Int =
+    if (this == SpeechSpeed.PhoneDefault) R.string.speech_phone_short else label()
+
+private fun SpeechPitch.shortLabel(): Int =
+    if (this == SpeechPitch.PhoneDefault) R.string.speech_phone_short else label()
 
 private fun SpeechPitch.label(): Int = when (this) {
     SpeechPitch.PhoneDefault -> R.string.speech_phone_default

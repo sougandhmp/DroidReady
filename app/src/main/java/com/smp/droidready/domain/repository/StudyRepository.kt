@@ -22,4 +22,6 @@ interface StudyRepository {
     suspend fun setItemChecked(key: String, checked: Boolean)
 
     suspend fun setLastTopic(id: String)
+    /** Remembers how far into a topic's notes the user got. */
+    suspend fun setReadingPosition(topicId: String, block: Int)
 }

@@ -79,7 +79,6 @@ class MainActivity : ComponentActivity() {
                 val dailyQuiz by requestedDailyQuiz.collectAsStateWithLifecycle()
                 DroidReadyRoot(
                     state.settings,
-                    darkTheme,
                     question,
                     onQuestionOpened = { requestedQuestion.value = null },
                     requestedDailyQuiz = dailyQuiz,

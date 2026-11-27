@@ -187,7 +187,7 @@ with a test that fails without the fix.
 
 - Goal: **at least 90% line coverage**, for the project and for every class you add or
   substantially change.
-- Starting point: **70.5% on 2026-11-27**, below the goal. Report the figure before and
+- Latest figure: **87.2% on 2026-11-27** (all tests passing), below the goal. Report the figure before and
   after your change, and don't lower it.
 - The build doesn't enforce a minimum yet.
 - Coverage counts only code that JVM tests can run. The exclusions are in the `kover`
@@ -195,12 +195,20 @@ with a test that fails without the fix.
   system classes. Ask before adding one. Never exclude code just to raise the number.
 - Keep logic out of excluded classes, so that it can be tested. For example, `Passages.kt`
   and `SpeechText.kt` are separate from the Android speech class.
-- The largest gaps are `PreferencesStore`, `StudyRepositoryImpl`,
-  `SettingsRepositoryImpl` and parts of `data/local`.
+- The largest gaps are in `presentation`: `ReaderCards.kt`, `DroidReadyRoot.kt`,
+  `Type.kt` and other UI files. `DroidReadyDatabase` needs a device, so its
+  migrations are tested in `androidTest`.
 
 ### How to write tests
 
-- JUnit 4 and `kotlinx-coroutines-test`, with `MainDispatcherRule`.
+- New tests use JUnit 5 and `kotlinx-coroutines-test`, with `MainDispatcherExtension` and
+  `@TempDir`. Older tests use JUnit 4 and run through the Vintage engine; move one to
+  JUnit 5 when you rework it. Instrumented tests stay on JUnit 4.
+- **Prefer parameterized tests.** When cases differ only in input and expected result,
+  write one `@ParameterizedTest` with a table (`@CsvSource`, `@EnumSource` or
+  `@MethodSource`, named with `case()` from `Cases.kt`). Each row must be able to fail
+  for its own reason. Keep a separate `@Test` for a distinct story, such as a sequence
+  of steps. Don't merge unrelated behaviour to lower the number of tests.
 - Use hand-written fakes (`app/src/test/java/com/smp/droidready/Fakes.kt`). Ask before
   adding a mocking or testing library.
 - ViewModels: send actions, assert on state, including pending events and their removal.

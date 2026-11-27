@@ -50,6 +50,11 @@ android {
     }
 }
 
+// JUnit 5, for parameterized tests. Instrumented tests stay on JUnit 4.
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}
+
 // Unit test coverage, measured on the code that JVM tests can run. What is left out is
 // generated, or needs a device and belongs in instrumented tests. Don't add to this list to
 // raise the percentage.
@@ -125,6 +130,11 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
+    testImplementation(platform(libs.junit5.bom))
+    testImplementation(libs.junit5.jupiter)
+    // Runs the tests still written for JUnit 4.
+    testRuntimeOnly(libs.junit5.vintage)
+    testRuntimeOnly(libs.junit5.launcher)
     testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

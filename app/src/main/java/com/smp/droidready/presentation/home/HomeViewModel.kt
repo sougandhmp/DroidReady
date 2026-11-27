@@ -31,6 +31,8 @@ data class HomeState(
     /** Where "Start first question" goes, if the starting topic has questions. */
     val firstQuestionId: String? = null,
     val setup: Set<SetupStep> = emptySet(),
+    /** Questions marked "Still learning" that are still in the content. */
+    val toReview: Int = 0,
 ) {
     val featuredTopics: List<TopicProgress>
         get() = topics.filter { it.questionCount > 0 }.take(FEATURED)
@@ -92,6 +94,7 @@ class HomeViewModel @Inject constructor(
                         hasQuiz = content.quiz.isNotEmpty(),
                         firstQuestionId = (last ?: topics.firstOrNull { it.questionCount > 0 })
                             ?.let { content.questionsFor(it.id).firstOrNull()?.id },
+                        toReview = content.questions.count { it.id in progress.learning },
                         setup = setOfNotNull(
                             SetupStep.InterviewDate.takeIf { settings.interviewDay != null },
                             SetupStep.Level.takeIf { settings.targetRole.isNotBlank() },

@@ -43,7 +43,15 @@ data class QuizState(
     val tracks: List<String> = emptyList(),
     /** Null for every track. */
     val track: String? = null,
+    /** Whether each answered question was right, in deck order. */
+    val answers: List<Boolean> = emptyList(),
 ) {
+    /** Topics with wrong answers in this round, the most missed first. */
+    val missedTopics: List<String>
+        get() = deck.zip(answers).filterNot { it.second }
+            .groupingBy { it.first.topicId }.eachCount()
+            .entries.sortedByDescending { it.value }.map { it.key }
+
     /** The track can change only until the first answer, so a score never mixes two quizzes. */
     val canFilter: Boolean get() = tracks.isNotEmpty() && index == 0 && picked == null
     val question: QuizQuestion? get() = deck.getOrNull(index)
@@ -109,6 +117,7 @@ class QuizViewModel @AssistedInject constructor(
                 picked = savedState[PICKED],
                 line = savedState[LINE],
                 score = savedState[SCORE] ?: 0,
+                answers = savedState.get<BooleanArray>(ANSWERS)?.toList().orEmpty(),
                 // The key gives the starting track; empty means the user chose "All".
                 track = (savedState.get<String>(TRACK) ?: key.track)?.ifEmpty { null },
             )
@@ -156,7 +165,8 @@ class QuizViewModel @AssistedInject constructor(
             QuizIntent.PracticeAgain -> {
                 seed = Random.nextLong()
                 savedState[SEED] = seed
-                reduce { copy(deck = newDeck(track)) }
+                savedState[ANSWERS] = BooleanArray(0)
+                reduce { copy(deck = newDeck(track), answers = emptyList()) }
                 move(0, 0)
             }
             is QuizIntent.TrackChanged -> changeTrack(intent.track)
@@ -203,9 +213,12 @@ class QuizViewModel @AssistedInject constructor(
             correct = answer == question.answer
         }
         val score = current.score + if (correct) 1 else 0
+        // One entry per question, so a restored quiz can't add the same answer twice.
+        val answers = current.answers.take(current.index) + correct
         savedState[PICKED] = answer
         savedState[SCORE] = score
-        reduce { copy(picked = answer, score = score) }
+        savedState[ANSWERS] = answers.toBooleanArray()
+        reduce { copy(picked = answer, score = score, answers = answers) }
         viewModelScope.launch { recordAnswer(question.id, correct) }
     }
 
@@ -229,5 +242,6 @@ class QuizViewModel @AssistedInject constructor(
         const val LINE = "line"
         const val SCORE = "score"
         const val TRACK = "track"
+        const val ANSWERS = "answers"
     }
 }

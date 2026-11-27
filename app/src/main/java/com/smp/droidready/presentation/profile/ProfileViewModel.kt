@@ -60,7 +60,7 @@ sealed interface ProfileIntent {
     data class ProfileSaved(val name: String, val targetRole: String) : ProfileIntent
     data class InterviewDayChosen(val day: Long?) : ProfileIntent
     data class ReminderChanged(val enabled: Boolean) : ProfileIntent
-    data class DarkThemeChanged(val dark: Boolean) : ProfileIntent
+    data class ThemeModeChanged(val mode: ThemeMode) : ProfileIntent
     data class WifiOnlyChanged(val enabled: Boolean) : ProfileIntent
     data class ShowAllDetailsChanged(val enabled: Boolean) : ProfileIntent
     data class TextSizeChanged(val size: TextSize) : ProfileIntent
@@ -156,9 +156,7 @@ class ProfileViewModel @Inject constructor(
             }
             is ProfileIntent.ReminderChanged ->
                 viewModelScope.launch { setDailyReminder(intent.enabled) }
-            is ProfileIntent.DarkThemeChanged -> viewModelScope.launch {
-                updateTheme(if (intent.dark) ThemeMode.Dark else ThemeMode.Light)
-            }
+            is ProfileIntent.ThemeModeChanged -> viewModelScope.launch { updateTheme(intent.mode) }
             is ProfileIntent.WifiOnlyChanged ->
                 viewModelScope.launch { setWifiOnly(intent.enabled) }
             is ProfileIntent.ShowAllDetailsChanged ->
